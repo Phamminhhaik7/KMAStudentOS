@@ -42,6 +42,13 @@ interface GpaContextType {
 
 const GpaContext = createContext<GpaContextType | null>(null);
 
+function sanitizeStudentInfo(info: PortalUserInfo | null | undefined): PortalUserInfo | null {
+  if (!info) return null;
+  const name = info.name?.replace(/&amp;/gi, '&').trim() || '';
+  const invalid = /(?:phòng|ban|trung tâm|học viện|cổng|đăng nhập|đăng xuất|KT\s*&|ĐBCL|kiểm tra|đảm bảo chất lượng)/i.test(name);
+  return { ...info, name: invalid ? '' : name };
+}
+
 export function GpaProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
@@ -66,7 +73,13 @@ export function GpaProvider({ children }: { children: ReactNode }) {
   // Cached API data
   const [cachedData, setCachedData] = useState<CachedGpaData | null>(() => {
     const saved = localStorage.getItem('actvn_cached_grades_data');
-    return saved ? JSON.parse(saved) : null;
+    if (!saved) return null;
+    try {
+      const cached: CachedGpaData = JSON.parse(saved);
+      return { ...cached, userInfo: sanitizeStudentInfo(cached.userInfo) };
+    } catch {
+      return null;
+    }
   });
 
   useEffect(() => {
@@ -92,6 +105,7 @@ export function GpaProvider({ children }: { children: ReactNode }) {
     query: {
       queryKey: ['/grades', cookie, ua],
       refetchOnWindowFocus: false,
+      refetchOnMount: 'always',
       staleTime: 1000 * 60 * 5,
     },
     request: {
@@ -106,7 +120,7 @@ export function GpaProvider({ children }: { children: ReactNode }) {
         grades: data.grades,
         subjects: data.subjects,
         gpaScale: data.gpaScale,
-        userInfo: data.userInfo || null,
+        userInfo: sanitizeStudentInfo(data.userInfo),
         timestamp: Date.now(),
       };
       setCachedData(cacheObj);
@@ -319,7 +333,7 @@ export function GpaProvider({ children }: { children: ReactNode }) {
     grades: finalGrades,
     subjects: (data?.subjects && data.subjects.length > 0 ? data.subjects : cachedData?.subjects) || [],
     gpaScale: data?.gpaScale || cachedData?.gpaScale || {},
-    userInfo: data?.userInfo || cachedData?.userInfo || null,
+    userInfo: sanitizeStudentInfo(data?.userInfo || cachedData?.userInfo),
     isLive: data?.isLive || false,
     hasCookie: !!cookie,
     saveCredentials,

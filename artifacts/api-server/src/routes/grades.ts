@@ -118,7 +118,7 @@ router.get("/grades", async (req: Request, res: ExpressResponse): Promise<void> 
               userInfo = userFromGrades;
             } else {
               if (
-                (!userInfo.name || isBadStudentName(userInfo.name)) &&
+                (!userInfo.id || !userFromGrades.id || userInfo.id === userFromGrades.id) &&
                 userFromGrades.name &&
                 !isBadStudentName(userFromGrades.name)
               ) {

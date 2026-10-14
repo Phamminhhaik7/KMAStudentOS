@@ -165,9 +165,20 @@ export interface ParsedUserInfo {
   email: string;
 }
 
+function decodePortalText(value: string): string {
+  let text = value;
+  // Some portal fragments contain entities escaped twice.
+  for (let i = 0; i < 2 && /&(?:#\d+|#x[\da-f]+|[a-z]+);/i.test(text); i++) {
+    text = cheerio.load(text, {}, false).text();
+  }
+  return text.replace(/\s+/g, " ").trim();
+}
+
 export function isBadStudentName(name: string | undefined | null): boolean {
   if (!name) return true;
-  const trimmed = name.trim();
+  const trimmed = decodePortalText(name);
+  // Portal branding and navigation are not student identity.
+  if (/(?:phòng|ban|trung tâm|học viện|cổng|đăng nhập|đăng xuất|KT\s*&|ĐBCL|kiểm tra|đảm bảo chất lượng)/i.test(trimmed)) return true;
   // Class codes: CT10A, AT18B, DT05C, etc.
   if (/^[ACD]T\d{1,3}[A-Za-z]?$/i.test(trimmed)) return true;
   // Cohort codes: CT10, AT18, DT05
@@ -204,13 +215,26 @@ export function parsePortalUserInfo(html: string): ParsedUserInfo | null {
 
   // Strategy 1: Check for "Danh sách môn thi của thí sinh" (from learnerexams page)
   // E.g. "Danh sách môn thi của thí sinh: PHẠM MINH HẢI - CT100127" or "CT100127 - PHẠM MINH HẢI"
-  const bodyText = $("body").text();
-  const examHeaderMatch =
-    html.match(/Danh sách môn thi của thí sinh[:\s]+([^\n\r<]+)/i) ||
-    bodyText.match(/Danh sách môn thi của thí sinh[:\s]+([^\n\r]+)/i);
+  // Inspect the smallest matching element, not raw HTML or the whole body:
+  // names/IDs may be wrapped in tags, and body.text() joins unrelated UI text.
+  const header = $("h1,h2,h3,h4,h5,h6,p,div,td,span,strong")
+    .filter((_i, el) =>
+      /Danh sách môn thi của thí sinh/i.test($(el).text()) &&
+      !$(el).children().toArray().some(child =>
+        /Danh sách môn thi của thí sinh/i.test($(child).text()),
+      ),
+    ).first();
+  const headerContainer = header.length && !/\b[ACD]T\d{6,8}\b/i.test(header.text())
+    ? header.parent()
+    : header;
+  const headerText = headerContainer.clone();
+  headerText.find("br").replaceWith("\n");
+  const examHeaderMatch = headerText.text().match(
+    /Danh sách môn thi của thí sinh\s*:?\s*([^\n\r]+)/i,
+  );
 
   if (examHeaderMatch) {
-    const rawContent = examHeaderMatch[1].trim();
+    const rawContent = decodePortalText(examHeaderMatch[1]);
     const idRegex = /\b([ACD]T\d{6,8})\b/i;
     const idFound = rawContent.match(idRegex);
     if (idFound) {
@@ -240,7 +264,7 @@ export function parsePortalUserInfo(html: string): ParsedUserInfo | null {
     const cells = $(el).find("th, td");
     if (cells.length >= 2) {
       const label = $(cells[0]).text().trim().toLowerCase();
-      const val = $(cells[1]).text().trim();
+       const val = decodePortalText($(cells[1]).text());
       if (label && val) {
         if (
           !name &&
@@ -271,7 +295,7 @@ export function parsePortalUserInfo(html: string): ParsedUserInfo | null {
   // Strategy 3: Definition list <dt> and <dd>
   $("dt").each((_i: number, el: any) => {
     const label = $(el).text().trim().toLowerCase();
-    const val = $(el).next("dd").text().trim();
+    const val = decodePortalText($(el).next("dd").text());
     if (label && val) {
       if (
         !name &&
@@ -320,20 +344,9 @@ export function parsePortalUserInfo(html: string): ParsedUserInfo | null {
     if (idMatch) id = idMatch[1].toUpperCase();
   }
 
-  // Strategy 6: Traditional "strong" tags ONLY if name is not a class code
-  if (!name || isBadStudentName(name)) {
-    const strongs = $("main strong, .container strong");
-    strongs.each((_i: number, el: any) => {
-      const sText = $(el).text().trim();
-      if (!name && !isBadStudentName(sText) && sText.split(" ").length >= 2) {
-        name = sText;
-      }
-    });
-  }
-
   if (name || id) {
     return {
-      name: isBadStudentName(name) ? (id || "") : name,
+      name: isBadStudentName(name) ? "" : decodePortalText(name),
       id: isBadStudentId(id) ? "" : id,
       email: email || "",
     };
