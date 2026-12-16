@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +12,7 @@ import {
   getGetMicrosoftAuthUrlQueryKey,
   useLoginKtdbcl,
 } from '@workspace/api-client-react';
+import { KmaAuth } from '@/lib/kma-native-auth';
 
 const FALLBACK_MS_URL =
   'https://login.microsoftonline.com/0aa16d8a-a396-4e21-aa14-2a68a45786bc/oauth2/v2.0/authorize?response_type=code&client_id=fbad147e-ffd3-419f-989a-7aceae620f77&redirect_uri=https%3A%2F%2Fktdbcl.actvn.edu.vn%2Findex.php%2Faksociallogin_finishLogin%2Fmicrosoft.raw&scope=user.read&response_mode=fragment';
@@ -39,6 +41,8 @@ export function AuthDialog({
   const [password, setPassword] = useState('');
   const [manualCookie, setManualCookie] = useState('');
   const [error, setError] = useState('');
+  const [isNativeLoginPending, setIsNativeLoginPending] = useState(false);
+  const isNative = Capacitor.isNativePlatform();
 
   const {
     data: msAuthData,
@@ -47,7 +51,7 @@ export function AuthDialog({
   } = useGetMicrosoftAuthUrl({
     query: {
       queryKey: getGetMicrosoftAuthUrlQueryKey(),
-      enabled: open,
+      enabled: open && !isNative,
       staleTime: 0,
       gcTime: 0,
       retry: 1,
@@ -57,17 +61,67 @@ export function AuthDialog({
   useEffect(() => {
     if (open) {
       setError('');
-      refetchMsUrl();
+      if (!isNative) {
+        refetchMsUrl();
+      }
     }
-  }, [open, refetchMsUrl]);
+  }, [open, isNative, refetchMsUrl]);
 
   const exchangeCode = useExchangeMicrosoftCode();
   const loginDirect = useLoginKtdbcl();
 
-  const handleLoginClick = () => {
+  const handleLoginClick = async () => {
     setError('');
-    const targetUrl = msAuthData?.authUrl || FALLBACK_MS_URL;
-    window.open(targetUrl, '_blank');
+    if (!isNative) {
+      const targetUrl = msAuthData?.authUrl || FALLBACK_MS_URL;
+      window.open(targetUrl, '_blank');
+      return;
+    }
+
+    setIsNativeLoginPending(true);
+    try {
+      const res = await KmaAuth.startMicrosoftLogin();
+      if (res.cancelled) {
+        return;
+      }
+
+      if (res.cookie) {
+        onSave(res.cookie, res.userAgent || navigator.userAgent);
+        setUrlInput('');
+        setError('');
+        onOpenChange(false);
+        return;
+      }
+
+      if (res.redirectUrl) {
+        exchangeCode.mutate(
+          { data: { redirectUrl: res.redirectUrl } },
+          {
+            onSuccess: (exchangeRes) => {
+              onSave(exchangeRes.cookie, res.userAgent || navigator.userAgent);
+              setUrlInput('');
+              setError('');
+              onOpenChange(false);
+            },
+            onError: (err: any) => {
+              setError(
+                getApiErrorMessage(
+                  err,
+                  'Xác thực Microsoft chưa thành công. Vui lòng thử đăng nhập lại.',
+                ),
+              );
+              refetchMsUrl();
+            },
+          },
+        );
+      } else {
+        setError('Không lấy được phiên đăng nhập từ Cổng Khảo thí. Vui lòng thử lại.');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Không thể mở trình đăng nhập Microsoft.');
+    } finally {
+      setIsNativeLoginPending(false);
+    }
   };
 
   const handleMicrosoftSubmit = () => {
@@ -193,22 +247,29 @@ export function AuthDialog({
             <TabsContent value="microsoft" className="space-y-3 pt-3">
               {/* Step 1 */}
               <div className="flex items-start gap-3 bg-muted/30 p-4 rounded-lg border border-border">
-                <div className="w-6 h-6 rounded-md bg-muted border border-border text-foreground flex items-center justify-center font-mono text-xs shrink-0 mt-0.5">
-                  1
-                </div>
+                {!isNative && (
+                  <div className="w-6 h-6 rounded-md bg-muted border border-border text-foreground flex items-center justify-center font-mono text-xs shrink-0 mt-0.5">
+                    1
+                  </div>
+                )}
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-foreground mb-2">
+                  <p className="text-xs font-medium text-foreground mb-1.5">
                     Đăng nhập tài khoản Microsoft trường cấp (@actvn.edu.vn)
                   </p>
+                  {isNative && (
+                    <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
+                      Mở trang Microsoft ngay trong ứng dụng và tự động đồng bộ sau khi xác thực xong.
+                    </p>
+                  )}
                   <div className="flex items-center gap-3 flex-wrap">
                     <Button
                       type="button"
                       onClick={handleLoginClick}
-                      disabled={isLoadingMsUrl && !msAuthData?.authUrl}
+                      disabled={(isLoadingMsUrl && !msAuthData?.authUrl) || isNativeLoginPending || exchangeCode.isPending}
                       size="sm"
-                      className="bg-[#0078D4] hover:bg-[#006CBE] text-white font-medium text-xs h-8 rounded-lg cursor-pointer flex items-center gap-1.5"
+                      className="bg-[#0078D4] hover:bg-[#006CBE] text-white font-medium text-xs h-9 px-3.5 rounded-lg cursor-pointer flex items-center gap-1.5"
                     >
-                      {isLoadingMsUrl && !msAuthData?.authUrl ? (
+                      {(isLoadingMsUrl && !msAuthData?.authUrl) || isNativeLoginPending || exchangeCode.isPending ? (
                         <Loader2 strokeWidth={1.5} className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 23 23">
@@ -218,9 +279,13 @@ export function AuthDialog({
                           <path fill="#ffba08" d="M12 12h10v10H12z"/>
                         </svg>
                       )}
-                      Đăng nhập Microsoft Online
+                      {isNativeLoginPending || exchangeCode.isPending
+                        ? 'Đang xác thực Microsoft...'
+                        : isNative
+                          ? 'Đăng nhập Microsoft tự động'
+                          : 'Đăng nhập Microsoft Online'}
                     </Button>
-                    {msAuthData?.state && (
+                    {msAuthData?.state && !isNativeLoginPending && (
                       <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
                         Phiên sẵn sàng
                       </span>
@@ -229,41 +294,72 @@ export function AuthDialog({
                 </div>
               </div>
 
-              {/* Step 2 */}
-              <div className="flex items-start gap-3 bg-muted/30 p-4 rounded-lg border border-border">
-                <div className="w-6 h-6 rounded-md bg-muted border border-border text-foreground flex items-center justify-center font-mono text-xs shrink-0 mt-0.5">
-                  2
+              {/* Step 2 (automatic on native APK; kept collapsed as manual fallback) */}
+              {isNative ? (
+                <details className="bg-muted/20 px-4 py-3 rounded-lg border border-border">
+                  <summary className="text-xs font-medium text-muted-foreground cursor-pointer select-none">
+                    Hoặc dán liên kết thủ công (dự phòng)
+                  </summary>
+                  <div className="pt-3">
+                    <Input
+                      value={urlInput}
+                      onChange={(e) => {
+                        setUrlInput(e.target.value);
+                        setError('');
+                      }}
+                      placeholder="https://ktdbcl.actvn.edu.vn/#code=..."
+                      className="font-mono text-xs mb-2.5 h-9 rounded-lg"
+                    />
+                    <Button
+                      type="button"
+                      onClick={handleMicrosoftSubmit}
+                      disabled={!urlInput.trim() || exchangeCode.isPending}
+                      size="sm"
+                      className="w-full font-medium text-xs h-9 rounded-lg bg-primary text-primary-foreground cursor-pointer"
+                    >
+                      {exchangeCode.isPending ? (
+                        <RefreshCw strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                      ) : null}
+                      Xác nhận & đồng bộ bảng điểm
+                    </Button>
+                  </div>
+                </details>
+              ) : (
+                <div className="flex items-start gap-3 bg-muted/30 p-4 rounded-lg border border-border">
+                  <div className="w-6 h-6 rounded-md bg-muted border border-border text-foreground flex items-center justify-center font-mono text-xs shrink-0 mt-0.5">
+                    2
+                  </div>
+                  <div className="w-full min-w-0">
+                    <p className="text-xs font-medium text-foreground mb-1">
+                      Dán liên kết chuyển hướng
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-2.5 leading-relaxed">
+                      Sao chép toàn bộ địa chỉ URL sau khi Microsoft chuyển hướng về trang trường và dán vào đây
+                    </p>
+                    <Input
+                      value={urlInput}
+                      onChange={(e) => {
+                        setUrlInput(e.target.value);
+                        setError('');
+                      }}
+                      placeholder="https://ktdbcl.actvn.edu.vn/#code=..."
+                      className="font-mono text-xs mb-3 h-9 rounded-lg"
+                    />
+                    <Button
+                      type="button"
+                      onClick={handleMicrosoftSubmit}
+                      disabled={!urlInput.trim() || exchangeCode.isPending}
+                      size="sm"
+                      className="w-full font-medium text-xs h-9 rounded-lg bg-primary text-primary-foreground cursor-pointer"
+                    >
+                      {exchangeCode.isPending ? (
+                        <RefreshCw strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                      ) : null}
+                      Xác nhận & đồng bộ bảng điểm
+                    </Button>
+                  </div>
                 </div>
-                <div className="w-full min-w-0">
-                  <p className="text-xs font-medium text-foreground mb-1">
-                    Dán liên kết chuyển hướng
-                  </p>
-                  <p className="text-xs text-muted-foreground mb-2.5 leading-relaxed">
-                    Sao chép toàn bộ địa chỉ URL sau khi Microsoft chuyển hướng về trang trường và dán vào đây
-                  </p>
-                  <Input
-                    value={urlInput}
-                    onChange={(e) => {
-                      setUrlInput(e.target.value);
-                      setError('');
-                    }}
-                    placeholder="https://ktdbcl.actvn.edu.vn/#code=..."
-                    className="font-mono text-xs mb-3 h-9 rounded-lg"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleMicrosoftSubmit}
-                    disabled={!urlInput.trim() || exchangeCode.isPending}
-                    size="sm"
-                    className="w-full font-medium text-xs h-9 rounded-lg bg-primary text-primary-foreground cursor-pointer"
-                  >
-                    {exchangeCode.isPending ? (
-                      <RefreshCw strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    ) : null}
-                    Xác nhận & đồng bộ bảng điểm
-                  </Button>
-                </div>
-              </div>
+              )}
             </TabsContent>
 
             <TabsContent value="credentials" className="pt-3">

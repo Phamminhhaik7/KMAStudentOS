@@ -9,12 +9,13 @@ const port = Number(rawPort) || 3000;
 const basePath = process.env.BASE_PATH || '/';
 const apiPort = process.env.API_PORT || '5000';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      disable: mode === 'android' || process.env.CAPACITOR_BUILD === 'true',
       registerType: 'autoUpdate',
       manifest: false,
       includeAssets: [
@@ -66,6 +67,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'src'),
+      '@api-lib': path.resolve(import.meta.dirname, '..', 'api-server', 'src', 'lib'),
+      '@workspace/api-zod': path.resolve(import.meta.dirname, '..', '..', 'lib', 'api-zod', 'src', 'index.ts'),
       '@assets': path.resolve(
         import.meta.dirname,
         '..',
@@ -107,4 +110,4 @@ export default defineConfig({
     port,
     host: '0.0.0.0',
   },
-});
+}));

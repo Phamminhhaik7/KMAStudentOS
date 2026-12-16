@@ -11,12 +11,17 @@
     "moduleResolution": "bundler",
     "types": ["node", "vite/client"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@api-lib/*": ["../api-server/src/lib/*"],
+      "@workspace/api-zod": ["../../lib/api-zod/src/index.ts"]
     }
   },
   "references": [
     {
       "path": "../../lib/api-client-react"
+    },
+    {
+      "path": "../../lib/api-zod"
     }
   ]
 }
