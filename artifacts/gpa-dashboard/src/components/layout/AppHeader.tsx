@@ -9,7 +9,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { RefreshCw, School, Loader2, Plus, GraduationCap, Calendar, ChevronDown } from 'lucide-react';
+import { RefreshCw, School, Loader2, Plus, GraduationCap, Calendar, ChevronDown, WifiOff } from 'lucide-react';
+import { useOnlineStatus } from '@/hooks/use-online-status';
 
 interface AppHeaderProps {
   studentName?: string;
@@ -30,6 +31,8 @@ export function AppHeader({
   onOpenQldtLogin,
   onOpenQuickAdd,
 }: AppHeaderProps) {
+  const isOnline = useOnlineStatus();
+
   return (
     <header className="sticky top-0 z-40 bg-background border-b border-border h-14 px-4 sm:px-6 flex items-center justify-between gap-4">
       {/* Mobile Logo Brand */}
@@ -42,6 +45,12 @@ export function AppHeader({
             </span>
           </div>
         </Link>
+        {!isOnline && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400 shrink-0">
+            <WifiOff strokeWidth={1.5} className="w-3 h-3" />
+            Offline
+          </span>
+        )}
       </div>
 
       {/* Desktop Date & Connection Status */}
@@ -49,17 +58,24 @@ export function AppHeader({
         <span className="text-xs font-mono text-muted-foreground">
           {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
         </span>
-        {isLive !== undefined && (
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isLive ? 'bg-emerald-600' : 'bg-muted-foreground/50'
-              }`}
-            />
-            <span className={isLive ? 'text-foreground font-medium' : ''}>
-              {isLive ? 'Đã kết nối cổng' : 'Ngoại tuyến'}
-            </span>
+        {!isOnline ? (
+          <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span>Mất kết nối · Chế độ ngoại tuyến</span>
           </span>
+        ) : (
+          isLive !== undefined && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isLive ? 'bg-emerald-600' : 'bg-muted-foreground/50'
+                }`}
+              />
+              <span className={isLive ? 'text-foreground font-medium' : ''}>
+                {isLive ? 'Đã kết nối cổng' : 'Chưa kết nối cổng'}
+              </span>
+            </span>
+          )
         )}
       </div>
 

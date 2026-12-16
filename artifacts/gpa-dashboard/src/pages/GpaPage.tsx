@@ -11,6 +11,7 @@ import { Grade } from '@workspace/api-client-react';
 import { Plus, RotateCcw, BookOpen, GraduationCap, TrendingUp, School, RefreshCw, Loader2 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
+import { isNetworkError } from '@/hooks/use-online-status';
 
 export function GpaPage() {
   const { toast } = useToast();
@@ -35,6 +36,14 @@ export function GpaPage() {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSyncGpa = async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      toast({
+        title: 'Đang ở chế độ ngoại tuyến',
+        description: 'Không có kết nối mạng. Bạn vẫn có thể xem bảng điểm và tính GPA trên dữ liệu đã lưu.',
+      });
+      return;
+    }
+
     setIsSyncing(true);
     try {
       const res = await refetch();
@@ -42,6 +51,11 @@ export function GpaPage() {
         toast({
           title: 'Đồng bộ điểm thi thành công',
           description: `Đã cập nhật bảng điểm (${res.data.grades.length} môn học).`,
+        });
+      } else if (res.isError && isNetworkError(res.error)) {
+        toast({
+          title: 'Không có kết nối mạng',
+          description: 'Không thể kết nối máy chủ để đồng bộ. Bạn vẫn xem được dữ liệu đã lưu ngoại tuyến.',
         });
       } else {
         toast({

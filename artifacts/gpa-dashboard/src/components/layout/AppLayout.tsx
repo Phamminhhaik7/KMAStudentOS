@@ -9,6 +9,7 @@ import { useTimetable } from '@/hooks/use-timetable';
 import { useTasks } from '@/hooks/use-tasks';
 import { useExams } from '@/hooks/use-exams';
 import { useToast } from '@/hooks/use-toast';
+import { useOnlineStatus, isNetworkError } from '@/hooks/use-online-status';
 import { AuthDialog } from '@/components/cookie-dialog';
 import { QldtLoginDialog } from '@/components/qldt-login-dialog';
 import { AddSubjectDialog } from '@/components/add-subject-dialog';
@@ -49,6 +50,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [gpaAuthOpen, setGpaAuthOpen] = useState(false);
   const [qldtAuthOpen, setQldtAuthOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const isOnline = useOnlineStatus();
 
   const isClassCode = (val?: string | null) =>
     !val || /^[ACD]T\d{1,3}[A-Za-z]?$/i.test(val.trim());
@@ -61,9 +63,17 @@ export function AppLayout({ children }: AppLayoutProps) {
     (!isClassCode(userInfo?.id) ? userInfo?.id : undefined) ||
     timetable?.studentId ||
     userInfo?.id;
-  const isLive = isGpaLive || timetable?.isLive;
+  const isLive = Boolean(isGpaLive || timetable?.isLive);
 
   const handleGlobalSync = async () => {
+    if (!isOnline) {
+      toast({
+        title: 'Đang ở chế độ ngoại tuyến',
+        description: 'Không có kết nối mạng. Bạn vẫn có thể xem thời khóa biểu, bảng điểm và công việc đã lưu.',
+      });
+      return;
+    }
+
     setIsSyncing(true);
     try {
       // 1. If currently on GPA page (/gpa)
@@ -73,6 +83,11 @@ export function AppLayout({ children }: AppLayoutProps) {
           toast({
             title: 'Đồng bộ điểm thi thành công',
             description: `Đã cập nhật bảng điểm mới nhất (${gpaRes.data.grades.length} môn học).`,
+          });
+        } else if (gpaRes.isError && isNetworkError(gpaRes.error)) {
+          toast({
+            title: 'Không có kết nối mạng',
+            description: 'Không thể kết nối máy chủ để đồng bộ. Bạn vẫn xem được dữ liệu đã lưu ngoại tuyến.',
           });
         } else {
           toast({
@@ -131,6 +146,11 @@ export function AppLayout({ children }: AppLayoutProps) {
         toast({
           title: 'Đồng bộ điểm thi thành công',
           description: 'Bảng điểm đã được cập nhật. Cổng QLĐT chưa kết nối.',
+        });
+      } else if (gpaRes.isError && isNetworkError(gpaRes.error) && !timetableRes.success) {
+        toast({
+          title: 'Không có kết nối mạng',
+          description: 'Không thể kết nối máy chủ để đồng bộ. Bạn vẫn xem được dữ liệu đã lưu ngoại tuyến.',
         });
       } else {
         toast({

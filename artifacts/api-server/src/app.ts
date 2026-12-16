@@ -34,7 +34,15 @@ app.use("/api", router);
 
 // Serve static frontend files (sitemap.xml, robots.txt, assets, etc.)
 const frontendDist = path.resolve(process.cwd(), "../gpa-dashboard/dist/public");
-app.use(express.static(frontendDist));
+app.use(
+  express.static(frontendDist, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith("sw.js") || filePath.endsWith("index.html")) {
+        res.setHeader("Cache-Control", "no-cache");
+      }
+    },
+  }),
+);
 
 // SPA fallback middleware for HTML5 routing
 app.use((req, res, next) => {

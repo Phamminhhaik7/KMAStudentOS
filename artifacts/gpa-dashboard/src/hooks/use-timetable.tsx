@@ -3,6 +3,7 @@ import { useGetTimetable, useLoginQldt, getTimetable } from '@workspace/api-clie
 import type { TimetableResponse, TimetableCourse, TimetableScheduleItem } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGpaData } from './use-gpa-data';
+import { isNetworkError } from './use-online-status';
 
 export interface DayLessonSlot {
   course: TimetableCourse;
@@ -189,6 +190,15 @@ export function TimetableProvider({ children }: { children: ReactNode }) {
     error?: string;
   }> => {
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return {
+          success: false,
+          reauthenticated: false,
+          requireLogin: false,
+          error: 'Bạn đang ngoại tuyến. Không thể đồng bộ thời khóa biểu khi mất mạng.',
+        };
+      }
+
       // 1. Try with current cookie first
       const currentCookie = localStorage.getItem('actvn_qldt_cookie') || cookie;
       if (currentCookie) {
@@ -253,6 +263,14 @@ export function TimetableProvider({ children }: { children: ReactNode }) {
             };
           }
         } catch (loginErr: any) {
+          if (isNetworkError(loginErr)) {
+            return {
+              success: false,
+              reauthenticated: false,
+              requireLogin: false,
+              error: 'Không có kết nối mạng. Vui lòng thử đồng bộ lại khi có Internet.',
+            };
+          }
           const errMsg =
             loginErr?.data?.error ||
             loginErr?.response?.data?.error ||
