@@ -47,14 +47,22 @@ export function TimetableProvider({ children }: { children: ReactNode }) {
 
   // Cached timetable
   const [cachedTimetable, setCachedTimetable] = useState<TimetableResponse | null>(() => {
-    const saved = localStorage.getItem('actvn_cached_timetable');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('actvn_cached_timetable');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   // Saved credentials for auto-relogin
   const [savedCreds, setSavedCreds] = useState<QldtCredentials | null>(() => {
-    const saved = localStorage.getItem('actvn_qldt_credentials');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('actvn_qldt_credentials');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   useEffect(() => {
@@ -146,7 +154,8 @@ export function TimetableProvider({ children }: { children: ReactNode }) {
         }
         return { success: false, error: 'Không nhận được phiên đăng nhập hợp lệ.' };
       } catch (err: any) {
-        const message = err?.response?.data?.error || err?.message || 'Đăng nhập không thành công.';
+        const message =
+          err?.data?.error || err?.response?.data?.error || err?.message || 'Đăng nhập không thành công.';
         return { success: false, error: message };
       }
     },
@@ -245,6 +254,7 @@ export function TimetableProvider({ children }: { children: ReactNode }) {
           }
         } catch (loginErr: any) {
           const errMsg =
+            loginErr?.data?.error ||
             loginErr?.response?.data?.error ||
             loginErr?.message ||
             'Tài khoản hoặc mật khẩu đã lưu không còn đúng. Vui lòng đăng nhập lại.';
@@ -276,7 +286,7 @@ export function TimetableProvider({ children }: { children: ReactNode }) {
 
   // Active timetable data (live -> cached -> null)
   const activeTimetable = useMemo(() => {
-    if (data?.isLive && data.courses && data.courses.length > 0) {
+    if (data?.isLive) {
       return data;
     }
     if (cachedTimetable && cachedTimetable.courses && cachedTimetable.courses.length > 0) {

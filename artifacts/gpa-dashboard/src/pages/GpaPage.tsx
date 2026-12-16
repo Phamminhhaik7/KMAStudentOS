@@ -8,9 +8,8 @@ import { AddSubjectDialog } from '@/components/add-subject-dialog';
 import { AuthDialog } from '@/components/cookie-dialog';
 import { Button } from '@/components/ui/button';
 import { Grade } from '@workspace/api-client-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, RotateCcw, BookOpen, GraduationCap, TrendingUp, School, LogIn, RefreshCw, Loader2 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Plus, RotateCcw, BookOpen, GraduationCap, TrendingUp, School, RefreshCw, Loader2 } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 
 export function GpaPage() {
@@ -41,14 +40,14 @@ export function GpaPage() {
       const res = await refetch();
       if (res.data?.isLive && res.data.grades.length > 0) {
         toast({
-          title: 'Đồng bộ điểm thi Khảo thí thành công! 🎉',
-          description: `Đã cập nhật bảng điểm mới nhất (${res.data.grades.length} môn học).`,
+          title: 'Đồng bộ điểm thi thành công',
+          description: `Đã cập nhật bảng điểm (${res.data.grades.length} môn học).`,
         });
       } else {
         toast({
           variant: 'destructive',
           title: 'Phiên đăng nhập Khảo thí đã hết hạn',
-          description: 'Vui lòng đăng nhập hoặc cập nhật Cookie để đồng bộ bảng điểm mới.',
+          description: 'Vui lòng đăng nhập lại để đồng bộ bảng điểm.',
         });
         setAuthDialogOpen(true);
       }
@@ -90,7 +89,6 @@ export function GpaPage() {
 
   const overallStats = useMemo(() => calculateGpa(grades, gpaScale), [grades, gpaScale]);
 
-  // GPA Trend Chart Data
   const gpaTrendData = useMemo(() => {
     const entries = [...semesters].reverse();
     let cumCredits = 0;
@@ -115,29 +113,29 @@ export function GpaPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <GraduationCap className="w-6 h-6 text-brand" />
-            GPA & Điểm số
+          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
+            <GraduationCap strokeWidth={1.5} className="w-5 h-5 text-muted-foreground" />
+            GPA & bảng điểm
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Theo dõi chi tiết bảng điểm từng học kỳ, dự phóng điểm số và kế hoạch GPA
+            Bảng điểm từng học kỳ, dự phóng điểm số và mục tiêu GPA
           </p>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="outline"
             size="sm"
             onClick={handleSyncGpa}
             disabled={isSyncing}
-            className="h-8.5 text-xs font-bold rounded-xl border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
+            className="h-9 text-xs font-medium rounded-lg border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
           >
             {isSyncing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" />
+              <Loader2 strokeWidth={1.5} className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
             ) : (
-              <RefreshCw className="w-3.5 h-3.5 text-brand" />
+              <RefreshCw strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
             )}
             <span>Cập nhật điểm</span>
           </Button>
@@ -146,110 +144,106 @@ export function GpaPage() {
             variant="outline"
             size="sm"
             onClick={() => setAuthDialogOpen(true)}
-            className="h-8.5 text-xs font-bold rounded-xl border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
+            className="h-9 text-xs font-medium rounded-lg border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
           >
-            <School className="w-3.5 h-3.5 text-brand" />
-            <span>Đăng nhập Cổng Khảo thí</span>
+            <School strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>Đăng nhập Khảo thí</span>
           </Button>
 
-          <AnimatePresence>
-            {hasEdits && (
-              <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={resetEdits}
-                  className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8.5 px-3 font-bold text-xs rounded-xl"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-                  Đặt lại
-                </Button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {hasEdits && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={resetEdits}
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 h-9 px-3 font-medium text-xs rounded-lg"
+            >
+              <RotateCcw strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
+              Đặt lại
+            </Button>
+          )}
 
           <Button
             size="sm"
             onClick={() => setAddDialogOpen(true)}
-            className="bg-primary text-primary-foreground hover:opacity-90 h-8.5 shadow-xs font-bold text-xs rounded-xl px-3.5"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 font-medium text-xs rounded-lg px-3.5 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            <Plus strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
             Thêm môn dự kiến
           </Button>
         </div>
       </div>
 
-      {/* 4 Summary Stat Cards */}
+      {/* 3 Summary Stat Cards */}
       <DashboardStats stats={overallStats} />
 
-      {/* GPA Trend & Goal Planner Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left: GPA Goal Planner */}
-        <GoalPlanner
-          grades={grades}
-          currentGpa4={overallStats.gpa4}
-          totalCredits={overallStats.credits}
-        />
-
-        {/* Right: GPA Trend Chart */}
-        <div className="bg-card rounded-2xl border border-border shadow-xs p-5 flex flex-col justify-between">
+      {/* Hierarchical Grid: Wide Chart (3/5) + Goal Planner (2/5) */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div className="lg:col-span-3 bg-card rounded-xl border border-border p-5 flex flex-col justify-between">
           <div className="flex items-center gap-2 mb-3">
-            <TrendingUp className="w-4 h-4 text-brand" />
-            <h3 className="font-extrabold text-sm text-foreground">
+            <TrendingUp strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            <h3 className="font-semibold text-sm text-foreground">
               Biểu đồ xu hướng GPA tích lũy
             </h3>
           </div>
 
           {gpaTrendData.length > 0 ? (
-            <div className="h-44 w-full">
+            <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={gpaTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={gpaTrendData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gpaChartGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#E11D48" stopOpacity={0.35} />
+                      <stop offset="5%" stopColor="#E11D48" stopOpacity={0.2} />
                       <stop offset="95%" stopColor="#E11D48" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="semester" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                  <YAxis domain={[0, 4]} stroke="#94a3b8" fontSize={10} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis dataKey="semester" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                  <YAxis domain={[0, 4]} stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#111318',
-                      borderRadius: '12px',
-                      border: '1px solid #242730',
-                      color: '#ffffff',
+                      backgroundColor: 'hsl(var(--card))',
+                      borderRadius: '8px',
+                      border: '1px solid hsl(var(--border))',
+                      color: 'hsl(var(--foreground))',
                       fontSize: '12px',
-                      fontWeight: 'bold',
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="gpaCum"
                     stroke="#E11D48"
-                    strokeWidth={2.5}
+                    strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#gpaChartGrad)"
-                    name="GPA Tích lũy"
+                    name="GPA tích lũy"
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="py-10 text-center text-xs text-muted-foreground">
-              <p>Chưa có dữ liệu bảng điểm.</p>
+            <div className="py-12 text-center text-xs text-muted-foreground">
+              <p>Chưa có dữ liệu bảng điểm</p>
             </div>
           )}
+        </div>
+
+        <div className="lg:col-span-2">
+          <GoalPlanner
+            grades={grades}
+            currentGpa4={overallStats.gpa4}
+            totalCredits={overallStats.credits}
+          />
         </div>
       </div>
 
       {/* Semester Breakdown Cards */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">
-            Bảng điểm theo từng học kỳ ({semesters.length} học kỳ)
+          <h2 className="text-base font-semibold text-foreground tracking-tight">
+            Bảng điểm theo học kỳ ({semesters.length} học kỳ)
           </h2>
-          <span className="text-xs text-muted-foreground font-medium hidden sm:inline">
-            Chạm vào điểm để chỉnh sửa hoặc thử kịch bản điểm
+          <span className="text-xs text-muted-foreground hidden sm:inline">
+            Nhấp vào ô điểm để chỉnh sửa hoặc mô phỏng
           </span>
         </div>
 
@@ -268,20 +262,20 @@ export function GpaPage() {
           ))}
 
           {semesters.length === 0 && (
-            <div className="text-center py-20 bg-card border border-dashed border-border rounded-2xl p-6 shadow-xs">
-              <div className="w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-3.5 text-primary">
-                <BookOpen className="w-7 h-7" />
+            <div className="text-center py-16 bg-card border border-dashed border-border rounded-xl p-6">
+              <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center mx-auto mb-3 text-muted-foreground">
+                <BookOpen strokeWidth={1.5} className="w-5 h-5" />
               </div>
-              <h3 className="text-base sm:text-lg font-bold text-foreground">Chưa có bảng điểm</h3>
-              <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1.5 leading-relaxed">
-                Đăng nhập Cổng Khảo thí để tự động đồng bộ bảng điểm cá nhân, hoặc thêm môn học dự kiến để tính điểm.
+              <h3 className="text-sm font-semibold text-foreground">Chưa có bảng điểm</h3>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto mt-1 leading-relaxed">
+                Đăng nhập Cổng Khảo thí để đồng bộ bảng điểm cá nhân hoặc thêm môn học dự kiến
               </p>
               <Button
                 onClick={() => setAddDialogOpen(true)}
                 size="sm"
-                className="mt-5 font-bold text-xs h-9 px-5 gap-1.5 shadow-xs bg-primary text-primary-foreground rounded-xl"
+                className="mt-4 font-medium text-xs h-9 px-4 gap-1.5 bg-primary text-primary-foreground rounded-lg"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus strokeWidth={1.5} className="w-3.5 h-3.5" />
                 Thêm môn dự kiến
               </Button>
             </div>

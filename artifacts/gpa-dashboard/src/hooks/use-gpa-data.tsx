@@ -58,16 +58,28 @@ export function GpaProvider({ children }: { children: ReactNode }) {
 
   // Local Overrides
   const [localEdits, setLocalEdits] = useState<LocalEdits>(() => {
-    const saved = localStorage.getItem('actvn_local_edits');
-    return saved ? JSON.parse(saved) : {};
+    try {
+      const saved = localStorage.getItem('actvn_local_edits');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
   });
   const [plannedSubjects, setPlannedSubjects] = useState<Grade[]>(() => {
-    const saved = localStorage.getItem('actvn_planned_subjects');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('actvn_planned_subjects');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
   const [deletedStts, setDeletedStts] = useState<string[]>(() => {
-    const saved = localStorage.getItem('actvn_deleted_stts');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('actvn_deleted_stts');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
 
   // Cached API data
@@ -156,13 +168,37 @@ export function GpaProvider({ children }: { children: ReactNode }) {
     (stt: string, field: keyof Grade, value: string) => {
       const activeScale = data?.gpaScale || cachedData?.gpaScale;
 
+      if (stt.startsWith('planned_')) {
+        setPlannedSubjects((prevPlanned) =>
+          prevPlanned.map((s) => {
+            if (s.stt !== stt) return s;
+            const updated: Partial<Grade> = { [field]: value };
+            if ((field === 'dqt' || field === 'exam') && activeScale) {
+              const dqt = updated.dqt ?? s.dqt ?? '-';
+              const exam = updated.exam ?? s.exam ?? '-';
+              const computed = computeCourseGrade(dqt, exam);
+              if (computed !== null) {
+                updated.course = computed.toString();
+                updated.letter = getLetterGrade(computed, activeScale);
+              }
+            } else if (field === 'course' && activeScale) {
+              const cVal = parseFloat(value);
+              if (!isNaN(cVal)) {
+                updated.letter = getLetterGrade(cVal, activeScale);
+              }
+            }
+            return { ...s, ...updated } as Grade;
+          }),
+        );
+        return;
+      }
+
       setLocalEdits((prev) => {
         const existing = prev[stt] || {};
         const updated = { ...existing, [field]: value };
 
         if ((field === 'dqt' || field === 'exam') && activeScale) {
           const gradeBase =
-            plannedSubjects.find((s) => s.stt === stt) ||
             data?.grades.find((s) => s.stt === stt) ||
             cachedData?.grades.find((s) => s.stt === stt);
           const dqt = updated.dqt ?? existing.dqt ?? gradeBase?.dqt ?? '-';
@@ -180,22 +216,10 @@ export function GpaProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        if (stt.startsWith('planned_')) {
-          setPlannedSubjects((p) =>
-            p.map((s) => {
-              if (s.stt === stt) {
-                return { ...s, ...updated } as Grade;
-              }
-              return s;
-            })
-          );
-          return prev;
-        }
-
         return { ...prev, [stt]: updated };
       });
     },
-    [data?.gpaScale, data?.grades, cachedData, plannedSubjects]
+    [data?.gpaScale, data?.grades, cachedData]
   );
 
   const deleteGrade = useCallback((stt: string) => {

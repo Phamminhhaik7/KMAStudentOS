@@ -17,13 +17,9 @@ import {
   Plus,
   Trash2,
   Clock,
-  Calendar,
   LayoutGrid,
   List as ListIcon,
   Search,
-  CheckCircle2,
-  AlertCircle,
-  Filter,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -81,7 +77,7 @@ export function TasksPage() {
     });
 
     toast({
-      title: 'Đã tạo công việc mới! ✅',
+      title: 'Đã tạo công việc mới',
       description: newTitle,
     });
 
@@ -97,7 +93,7 @@ export function TasksPage() {
     return (
       <Card
         key={task.id}
-        className={`border-border bg-card rounded-2xl shadow-2xs hover:shadow-xs transition-all ${
+        className={`border-border bg-card rounded-lg shadow-none transition-colors duration-150 ${
           isDone ? 'opacity-60 bg-muted/20' : ''
         }`}
       >
@@ -108,9 +104,9 @@ export function TasksPage() {
                 type="checkbox"
                 checked={isDone}
                 onChange={() => toggleTaskStatus(task.id)}
-                className="mt-0.5 rounded cursor-pointer accent-brand"
+                className="mt-0.5 rounded cursor-pointer accent-primary"
               />
-              <p className={`text-xs font-bold text-foreground leading-snug break-words ${isDone ? 'line-through text-muted-foreground' : ''}`}>
+              <p className={`text-xs font-medium text-foreground leading-snug break-words ${isDone ? 'line-through text-muted-foreground' : ''}`}>
                 {task.title}
               </p>
             </div>
@@ -119,49 +115,48 @@ export function TasksPage() {
               variant="ghost"
               size="icon"
               onClick={() => deleteTask(task.id)}
-              className="h-6 w-6 text-muted-foreground/40 hover:text-destructive shrink-0"
+              className="h-6 w-6 text-muted-foreground/50 hover:text-destructive shrink-0"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 strokeWidth={1.5} className="w-3.5 h-3.5" />
             </Button>
           </div>
 
           {task.courseName && (
-            <Badge variant="outline" className="text-[10px] font-mono font-bold">
+            <Badge variant="outline" className="text-xs font-mono font-normal rounded-md">
               {task.courseName}
             </Badge>
           )}
 
           {task.notes && (
-            <p className="text-[11px] text-muted-foreground line-clamp-2">
+            <p className="text-xs text-muted-foreground line-clamp-2">
               {task.notes}
             </p>
           )}
 
-          <div className="flex items-center justify-between text-[10.5px] text-muted-foreground pt-1.5 border-t border-border/50 font-medium">
+          <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
             <span className="font-mono flex items-center gap-1">
-              <Clock className="w-3 h-3 text-muted-foreground" />
+              <Clock strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
               {task.dueDate}
             </span>
 
-            <div className="flex items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className={`text-[9px] px-1.5 py-0 font-bold ${
+            <div className="flex items-center gap-2">
+              <span
+                className={`text-xs font-medium ${
                   task.priority === 'high'
-                    ? 'text-destructive border-destructive/30 bg-destructive/5'
+                    ? 'text-destructive'
                     : task.priority === 'medium'
-                    ? 'text-warning border-warning/30 bg-warning/5'
+                    ? 'text-amber-600'
                     : 'text-muted-foreground'
                 }`}
               >
                 {task.priority === 'high' ? 'Gấp' : task.priority === 'medium' ? 'Vừa' : 'Thường'}
-              </Badge>
+              </span>
 
-              {/* Status Switcher */}
               <select
+                aria-label="Trạng thái công việc"
                 value={task.status}
                 onChange={(e) => updateTask(task.id, { status: e.target.value as any })}
-                className="text-[10px] font-bold bg-muted/60 text-foreground rounded px-1 py-0.5 border-none cursor-pointer"
+                className="text-xs font-medium bg-muted text-foreground rounded-md px-1.5 py-0.5 border border-border cursor-pointer"
               >
                 <option value="todo">Cần làm</option>
                 <option value="doing">Đang làm</option>
@@ -177,14 +172,14 @@ export function TasksPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <CheckSquare className="w-6 h-6 text-brand" />
-            Công việc & Deadline
+          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
+            <CheckSquare strokeWidth={1.5} className="w-5 h-5 text-muted-foreground" />
+            Công việc & hạn nộp
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Quản lý bài tập lớn, deadline học phần và các công việc tự học
+            Quản lý bài tập lớn, hạn nộp học phần và kế hoạch tự học
           </p>
         </div>
 
@@ -192,61 +187,62 @@ export function TasksPage() {
           <Button
             size="sm"
             onClick={() => setCreateDialogOpen(true)}
-            className="bg-primary text-primary-foreground hover:opacity-90 h-8.5 shadow-xs font-bold text-xs rounded-xl px-3.5"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 font-medium text-xs rounded-lg px-3.5"
           >
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            <Plus strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
             Thêm công việc
           </Button>
         </div>
       </div>
 
       {/* Filter & View Switcher Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3.5 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-4 rounded-xl border border-border">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search strokeWidth={1.5} className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
-            placeholder="Tìm theo tên bài tập hoặc môn học..."
+            placeholder="Tìm công việc hoặc môn học"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 text-xs h-9 rounded-xl border-border bg-muted/30"
+            className="pl-9 text-xs h-9 rounded-lg border-border bg-muted/30"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Priority filter */}
           <select
+            id="tasks-priority-select"
+            name="priorityFilter"
+            aria-label="Lọc theo độ ưu tiên"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="h-9 px-3 text-xs font-bold rounded-xl border border-border bg-card text-foreground cursor-pointer"
+            className="h-9 px-3 text-xs font-medium rounded-lg border border-border bg-card text-foreground cursor-pointer"
           >
             <option value="all">Tất cả mức độ</option>
-            <option value="high">Ưu tiên Cao</option>
-            <option value="medium">Ưu tiên Vừa</option>
-            <option value="low">Ưu tiên Thấp</option>
+            <option value="high">Ưu tiên cao</option>
+            <option value="medium">Ưu tiên vừa</option>
+            <option value="low">Ưu tiên thấp</option>
           </select>
 
-          {/* View mode toggle */}
-          <div className="flex items-center bg-muted/80 p-0.5 rounded-xl border border-border/70">
+          <div className="flex items-center bg-muted p-0.5 rounded-lg border border-border">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setViewMode('kanban')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-bold ${
-                viewMode === 'kanban' ? 'bg-primary text-primary-foreground shadow-xs' : 'text-muted-foreground'
+              className={`h-8 px-2.5 rounded-md text-xs font-medium ${
+                viewMode === 'kanban' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground'
               }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5 mr-1" />
+              <LayoutGrid strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
               Kanban
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setViewMode('list')}
-              className={`h-8 px-2.5 rounded-lg text-xs font-bold ${
-                viewMode === 'list' ? 'bg-primary text-primary-foreground shadow-xs' : 'text-muted-foreground'
+              className={`h-8 px-2.5 rounded-md text-xs font-medium ${
+                viewMode === 'list' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground'
               }`}
             >
-              <ListIcon className="w-3.5 h-3.5 mr-1" />
+              <ListIcon strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
               Danh sách
             </Button>
           </div>
@@ -256,18 +252,17 @@ export function TasksPage() {
       {/* Main Content: Kanban or List */}
       {viewMode === 'kanban' ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Column 1: TODO */}
-          <div className="space-y-3 bg-muted/20 p-3.5 rounded-2xl border border-border/80 min-h-[300px]">
+          <div className="space-y-3 bg-muted/20 p-4 rounded-xl border border-border min-h-[300px]">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-                <h3 className="font-extrabold text-xs text-foreground uppercase tracking-wider">
-                  Cần làm (TODO)
+                <span className="w-2 h-2 rounded-full bg-slate-400" />
+                <h3 className="font-medium text-xs text-foreground">
+                  Cần làm
                 </h3>
               </div>
-              <Badge variant="outline" className="text-[10px] font-mono font-bold">
+              <span className="text-xs font-mono text-muted-foreground">
                 {todoTasks.length}
-              </Badge>
+              </span>
             </div>
             <div className="space-y-2.5">
               {todoTasks.map((t) => renderTaskCard(t))}
@@ -277,18 +272,17 @@ export function TasksPage() {
             </div>
           </div>
 
-          {/* Column 2: DOING */}
-          <div className="space-y-3 bg-muted/20 p-3.5 rounded-2xl border border-border/80 min-h-[300px]">
+          <div className="space-y-3 bg-muted/20 p-4 rounded-xl border border-border min-h-[300px]">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-warning" />
-                <h3 className="font-extrabold text-xs text-foreground uppercase tracking-wider">
-                  Đang làm (DOING)
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                <h3 className="font-medium text-xs text-foreground">
+                  Đang làm
                 </h3>
               </div>
-              <Badge variant="outline" className="text-[10px] font-mono font-bold">
+              <span className="text-xs font-mono text-muted-foreground">
                 {doingTasks.length}
-              </Badge>
+              </span>
             </div>
             <div className="space-y-2.5">
               {doingTasks.map((t) => renderTaskCard(t))}
@@ -298,18 +292,17 @@ export function TasksPage() {
             </div>
           </div>
 
-          {/* Column 3: DONE */}
-          <div className="space-y-3 bg-muted/20 p-3.5 rounded-2xl border border-border/80 min-h-[300px]">
+          <div className="space-y-3 bg-muted/20 p-4 rounded-xl border border-border min-h-[300px]">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                <h3 className="font-extrabold text-xs text-foreground uppercase tracking-wider">
-                  Hoàn thành (DONE)
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <h3 className="font-medium text-xs text-foreground">
+                  Hoàn thành
                 </h3>
               </div>
-              <Badge variant="outline" className="text-[10px] font-mono font-bold">
+              <span className="text-xs font-mono text-muted-foreground">
                 {doneTasks.length}
-              </Badge>
+              </span>
             </div>
             <div className="space-y-2.5">
               {doneTasks.map((t) => renderTaskCard(t))}
@@ -323,9 +316,9 @@ export function TasksPage() {
         <div className="space-y-2.5">
           {filteredTasks.map((t) => renderTaskCard(t))}
           {filteredTasks.length === 0 && (
-            <div className="py-16 text-center bg-card rounded-2xl border border-dashed border-border p-6 shadow-xs">
-              <CheckSquare className="w-10 h-10 text-muted-foreground/40 mx-auto mb-2" />
-              <p className="font-bold text-sm text-foreground">Không có công việc nào phù hợp</p>
+            <div className="py-16 text-center bg-card rounded-xl border border-dashed border-border p-6">
+              <CheckSquare strokeWidth={1.5} className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+              <p className="font-semibold text-sm text-foreground">Không có công việc nào phù hợp</p>
             </div>
           )}
         </div>
@@ -333,19 +326,19 @@ export function TasksPage() {
 
       {/* Create Task Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[460px] rounded-2xl p-5 border border-border bg-card">
+        <DialogContent className="sm:max-w-[460px] rounded-xl p-6 border border-border bg-card shadow-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-extrabold flex items-center gap-2">
-              <Plus className="w-4 h-4 text-brand" />
+            <DialogTitle className="text-base font-semibold flex items-center gap-2">
+              <Plus strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
               Thêm công việc mới
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleCreateTask} className="space-y-3.5 pt-2">
+          <form onSubmit={handleCreateTask} className="space-y-3 pt-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Tên công việc / Bài tập</Label>
+              <Label className="text-xs font-medium text-foreground">Tên công việc</Label>
               <Input
-                placeholder="VD: Bài tập lớn Lập trình Web..."
+                placeholder="Ví dụ: Bài tập lớn Lập trình Web"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 className="text-xs h-9 rounded-lg"
@@ -353,9 +346,9 @@ export function TasksPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Hạn chót (Deadline)</Label>
+                <Label className="text-xs font-medium text-foreground">Hạn nộp</Label>
                 <Input
                   type="date"
                   value={newDueDate}
@@ -366,7 +359,7 @@ export function TasksPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Mức ưu tiên</Label>
+                <Label className="text-xs font-medium text-foreground">Mức ưu tiên</Label>
                 <Select
                   value={newPriority}
                   onValueChange={(val: any) => setNewPriority(val)}
@@ -374,19 +367,19 @@ export function TasksPage() {
                   <SelectTrigger className="text-xs h-9 rounded-lg">
                     <SelectValue placeholder="Ưu tiên" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="high" className="text-xs text-destructive font-bold">Cao (High)</SelectItem>
-                    <SelectItem value="medium" className="text-xs text-warning font-bold">Vừa (Medium)</SelectItem>
-                    <SelectItem value="low" className="text-xs text-muted-foreground font-bold">Thấp (Low)</SelectItem>
+                  <SelectContent className="rounded-lg">
+                    <SelectItem value="high" className="text-xs text-destructive font-medium">Cao</SelectItem>
+                    <SelectItem value="medium" className="text-xs text-amber-600 font-medium">Vừa</SelectItem>
+                    <SelectItem value="low" className="text-xs text-muted-foreground font-medium">Thấp</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Môn học liên quan (tùy chọn)</Label>
+              <Label className="text-xs font-medium text-foreground">Môn học (tùy chọn)</Label>
               <Input
-                placeholder="VD: Xác suất thống kê..."
+                placeholder="Ví dụ: Xác suất thống kê"
                 value={newCourse}
                 onChange={(e) => setNewCourse(e.target.value)}
                 className="text-xs h-9 rounded-lg"
@@ -394,17 +387,17 @@ export function TasksPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Ghi chú thêm (tùy chọn)</Label>
+              <Label className="text-xs font-medium text-foreground">Ghi chú (tùy chọn)</Label>
               <Input
-                placeholder="VD: Nhóm 4 người, nộp qua Google Classroom..."
+                placeholder="Ví dụ: Nhóm 4 người, nộp qua LMS"
                 value={newNotes}
                 onChange={(e) => setNewNotes(e.target.value)}
                 className="text-xs h-9 rounded-lg"
               />
             </div>
 
-            <Button type="submit" className="w-full font-bold text-xs h-9 rounded-xl shadow-xs mt-2 bg-primary text-primary-foreground">
-              <Plus className="w-4 h-4 mr-1.5" />
+            <Button type="submit" className="w-full font-medium text-xs h-9 rounded-lg mt-2 bg-primary text-primary-foreground">
+              <Plus strokeWidth={1.5} className="w-4 h-4 mr-1.5" />
               Tạo công việc
             </Button>
           </form>

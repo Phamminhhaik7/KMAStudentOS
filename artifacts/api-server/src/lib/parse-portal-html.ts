@@ -117,7 +117,7 @@ export function parsePortalHtml(html: string): ParsedTranscript {
       const stt = cellText(idxStt);
       const year = cellText(idxYear);
       const term = cellText(idxTerm);
-      const subject = cellText(idxSubject);
+      const subject = cellText(idxSubject).replace(/\s+/g, " ");
       let code = idxCode >= 0 ? cellText(idxCode) : "";
       const attempt = cellText(idxAttempt);
       const tp1 = cellText(idxTp1);
@@ -212,6 +212,64 @@ export function parsePortalUserInfo(html: string): ParsedUserInfo | null {
   let name = "";
   let id = "";
   let email = "";
+
+  // Strategy 0a: New KTDBCL learnerexams Bootstrap card:
+  // <div class="small text-muted text-uppercase">Học viên, sinh viên</div>
+  // <div class="fs-4 fw-semibold lh-sm">Phạm Minh Hải</div>
+  // <span class="badge text-bg-light border mt-1">Mã HVSV: CT100127</span>
+  $("div, span, p").each((_i: number, el: any) => {
+    const text = decodePortalText($(el).text());
+    if (!name && /^Học viên,\s*sinh viên$/i.test(text)) {
+      const siblingVal = decodePortalText($(el).next().text());
+      if (siblingVal && !isBadStudentName(siblingVal)) {
+        name = siblingVal;
+      }
+    }
+    if (!id) {
+      const hvsvMatch = text.match(/Mã\s*HVSV\s*:\s*([A-Za-z0-9_-]+)/i);
+      if (hvsvMatch && !isBadStudentId(hvsvMatch[1])) {
+        id = hvsvMatch[1].toUpperCase();
+      }
+    }
+  });
+
+  // Strategy 0b: New KTDBCL Cổng HVSV portal (.eqa-learner-portal):
+  // "Cổng HVSV — Phạm Minh Hải (CT100127)"
+  // "Lớp: CT10A · Khóa: CT10 · Tài khoản: CT100127 · Email: CT100127@actvn.edu.vn"
+  const portalRoot = $(".eqa-learner-portal");
+  if (portalRoot.length > 0) {
+    const portalHeaderSpan = portalRoot.find("h2").first().next("span").text();
+    const headerContent = decodePortalText(portalHeaderSpan).replace(/^[\s—–-]+/, "").trim();
+    if (headerContent) {
+      const parenMatch = headerContent.match(/^(.*?)\s*\(([A-Za-z0-9_-]+)\)$/);
+      if (parenMatch) {
+        const candidateName = parenMatch[1].trim();
+        const candidateId = parenMatch[2].trim().toUpperCase();
+        if (!name && candidateName && !isBadStudentName(candidateName)) {
+          name = candidateName;
+        }
+        if (!id && candidateId && !isBadStudentId(candidateId)) {
+          id = candidateId;
+        }
+      } else if (!name && !isBadStudentName(headerContent)) {
+        name = headerContent;
+      }
+    }
+
+    const portalMetaText = decodePortalText(portalRoot.find("p").first().text());
+    if (!id) {
+      const accMatch = portalMetaText.match(/Tài\s*khoản\s*:\s*([A-Za-z0-9_-]+)/i);
+      if (accMatch && !isBadStudentId(accMatch[1])) {
+        id = accMatch[1].toUpperCase();
+      }
+    }
+    if (!email) {
+      const mailMatch = portalMetaText.match(/Email\s*:\s*([^\s@]+@[^\s@]+\.[^\s@]+)/i);
+      if (mailMatch) {
+        email = mailMatch[1].trim();
+      }
+    }
+  }
 
   // Strategy 1: Check for "Danh sách môn thi của thí sinh" (from learnerexams page)
   // E.g. "Danh sách môn thi của thí sinh: PHẠM MINH HẢI - CT100127" or "CT100127 - PHẠM MINH HẢI"

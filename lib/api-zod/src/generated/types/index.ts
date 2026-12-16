@@ -11,6 +11,7 @@ export * from './grade';
 export * from './gradesResponse';
 export * from './gradesResponseGpaScale';
 export * from './healthStatus';
+export * from './microsoftAuthUrlResponse';
 export * from './microsoftExchangeRequest';
 export * from './microsoftExchangeResponse';
 export * from './portalUserInfo';

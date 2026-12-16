@@ -7,30 +7,23 @@ import { useExams } from '@/hooks/use-exams';
 import { useCurriculum } from '@/hooks/use-curriculum';
 import { calculateGpa } from '@/lib/utils';
 import { generateAllCalendarEvents, formatDateKey } from '@/lib/calendar-utils';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import {
   GraduationCap,
   Calendar,
   CheckSquare,
   Clock,
-  ArrowRight,
   TrendingUp,
-  Award,
-  BookOpen,
   CheckCircle2,
   FileText,
-  Plus,
-  School,
-  AlertCircle,
+  MapPin,
 } from 'lucide-react';
 import {
   AreaChart,
   Area,
   XAxis,
   YAxis,
+  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
@@ -48,17 +41,15 @@ export function DashboardPage() {
   const studentName =
     (!isClassCode(userInfo?.name) ? userInfo?.name : undefined) ||
     timetable?.studentName ||
-    userInfo?.name ||
-    'CHƯA ĐĂNG NHẬP';
+    (!isClassCode(userInfo?.name) ? userInfo?.name : undefined) ||
+    '';
+
   const todayKey = useMemo(() => formatDateKey(new Date()), []);
 
-  // GPA Stats
   const overallStats = useMemo(() => calculateGpa(grades, gpaScale), [grades, gpaScale]);
-  const targetGpa = 3.2; // Default target
   const totalGraduationCredits = progressStats.totalRequired;
   const progressPercent = progressStats.percent;
 
-  // Today's classes
   const allEvents = useMemo(() => {
     if (!timetable?.courses) return [];
     return generateAllCalendarEvents(timetable.courses);
@@ -68,7 +59,6 @@ export function DashboardPage() {
     return allEvents.filter((ev) => ev.dateString === todayKey);
   }, [allEvents, todayKey]);
 
-  // Upcoming pending tasks (first 4)
   const pendingTasks = useMemo(() => {
     return tasks
       .filter((t) => t.status !== 'done')
@@ -76,16 +66,14 @@ export function DashboardPage() {
       .slice(0, 4);
   }, [tasks]);
 
-  // Upcoming exams
   const upcomingExams = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
     return exams
       .filter((e) => e.examDate >= today)
       .sort((a, b) => a.examDate.localeCompare(b.examDate))
-      .slice(0, 2);
+      .slice(0, 3);
   }, [exams]);
 
-  // Next exam countdown
   const nextExam = upcomingExams[0];
   const daysUntilNextExam = useMemo(() => {
     if (!nextExam) return null;
@@ -93,7 +81,6 @@ export function DashboardPage() {
     return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
   }, [nextExam]);
 
-  // GPA Trend Chart Data by Semester
   const gpaTrendData = useMemo(() => {
     const semMap = new Map<string, typeof grades>();
     grades.forEach((g) => {
@@ -102,18 +89,13 @@ export function DashboardPage() {
       semMap.get(key)!.push(g);
     });
 
-    const entries = Array.from(semMap.entries()).sort((a, b) => {
-      const [yA, tA] = a[0].split('|');
-      const [yB, tB] = b[0].split('|');
-      if (yA !== yB) return yA.localeCompare(yB);
-      return tA.localeCompare(tB);
-    });
+    const entries = Array.from(mapEntriesSorted(semMap));
 
     let cumCredits = 0;
     let cumPoints4 = 0;
 
     return entries.map(([id, semGrades]) => {
-      const [year, term] = id.split('|');
+      const [, term] = id.split('|');
       const semStats = calculateGpa(semGrades, gpaScale);
 
       cumCredits += semStats.credits;
@@ -130,26 +112,24 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* 🌟 Greeting Banner (Linear Style) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
-              {studentName === 'CHƯA ĐĂNG NHẬP' ? 'Xin chào CHƯA ĐĂNG NHẬP 👋' : `Chào ${studentName} 👋`}
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground font-medium flex items-center gap-2 flex-wrap">
+          <h1 className="text-xl font-semibold text-foreground tracking-tight">
+            {studentName ? `Hồ sơ học tập · ${studentName}` : 'Tổng quan học tập'}
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
             <span>
-              Hôm nay bạn có <strong className="text-foreground font-bold">{todayClasses.length} tiết học</strong>
+              Hôm nay có <span className="text-foreground font-medium font-mono">{todayClasses.length}</span> tiết học
             </span>
-            <span className="opacity-30">•</span>
+            <span className="text-border">·</span>
             <span>
-              <strong className="text-foreground font-bold">{pendingTasks.length} bài tập</strong> sắp đến hạn
+              <span className="text-foreground font-medium font-mono">{pendingTasks.length}</span> bài tập sắp hạn
             </span>
             {daysUntilNextExam !== null && (
               <>
-                <span className="opacity-30">•</span>
-                <span className="text-brand font-bold">
+                <span className="text-border">·</span>
+                <span className="text-primary font-medium">
                   Kỳ thi kế tiếp còn {daysUntilNextExam} ngày
                 </span>
               </>
@@ -158,127 +138,158 @@ export function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <Link href="/gpa">
-            <Button size="sm" className="h-8.5 text-xs font-bold rounded-xl bg-primary text-primary-foreground shadow-xs hover:opacity-90 transition-all cursor-pointer">
-              <GraduationCap className="w-3.5 h-3.5 mr-1.5" />
-              Xem điểm & GPA
+          <Link href="/schedule">
+            <Button size="sm" variant="outline" className="h-9 text-xs font-medium rounded-lg border-border hover:bg-muted/60 transition-colors duration-150 cursor-pointer">
+              <Calendar strokeWidth={1.5} className="w-4 h-4 mr-1.5 text-muted-foreground" />
+              Thời khóa biểu
             </Button>
           </Link>
-          <Link href="/schedule">
-            <Button size="sm" variant="outline" className="h-8.5 text-xs font-bold rounded-xl border-border hover:bg-muted/60 transition-all cursor-pointer">
-              <Calendar className="w-3.5 h-3.5 mr-1.5 text-primary" />
-              Thời khóa biểu
+          <Link href="/gpa">
+            <Button size="sm" className="h-9 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-150 cursor-pointer">
+              <GraduationCap strokeWidth={1.5} className="w-4 h-4 mr-1.5" />
+              Bảng điểm & GPA
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* 📊 4 Core Academic OS Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Card 1: GPA Hệ 4 */}
+      {/* 4 Compact Academic Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Link href="/gpa">
-          <div className="bg-primary text-primary-foreground p-4 sm:p-5 rounded-2xl border border-primary shadow-xs flex flex-col justify-between h-full cursor-pointer group hover:scale-[1.02] hover:shadow-md transition-all">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold text-primary-foreground/80 uppercase tracking-wider">GPA Hệ 4</p>
-              <Badge className="bg-white text-primary text-[9px] font-black px-1.5 py-0 border-none group-hover:bg-white/90">
-                {overallStats.classification}
-              </Badge>
-            </div>
-            <div className="my-2">
-              <h3 className="text-2xl sm:text-3xl font-mono font-black tracking-tight text-white">
+          <div className="relative bg-card p-5 rounded-xl border border-border hover:border-foreground/20 transition-colors duration-150 flex flex-col justify-between h-full cursor-pointer">
+            <span aria-hidden="true" className="absolute left-0 top-4 bottom-4 w-0.5 rounded-r bg-primary" />
+            <p className="text-xs font-medium text-muted-foreground">GPA hệ 4</p>
+            <div className="my-2 flex items-baseline gap-1.5">
+              <h3 className="text-3xl font-mono font-semibold tracking-tight text-primary">
                 {overallStats.gpa4.toFixed(2)}
               </h3>
-              <span className="text-[11px] text-primary-foreground/70 font-mono">/ 4.00 thang điểm</span>
+              <span className="text-xs text-muted-foreground font-mono">/ 4.00</span>
             </div>
-            <p className="text-[10.5px] text-primary-foreground/80 flex items-center justify-between">
-              <span>Bảng điểm chi tiết</span>
-              <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+            <p className="text-xs text-muted-foreground">
+              {overallStats.classification === 'N/A' ? 'Chưa xếp loại' : overallStats.classification}
             </p>
           </div>
         </Link>
 
-        {/* Card 2: GPA Hệ 10 */}
         <Link href="/gpa">
-          <div className="bg-card p-4 sm:p-5 rounded-2xl border border-border shadow-xs flex flex-col justify-between h-full cursor-pointer group hover:scale-[1.02] hover:border-primary/40 hover:shadow-md transition-all">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">GPA Hệ 10</p>
-              <GraduationCap className="w-4 h-4 text-primary" />
-            </div>
-            <div className="my-2">
-              <h3 className="text-2xl sm:text-3xl font-mono font-black tracking-tight text-foreground">
+          <div className="bg-card p-5 rounded-xl border border-border hover:border-foreground/20 transition-colors duration-150 flex flex-col justify-between h-full cursor-pointer">
+            <p className="text-xs font-medium text-muted-foreground">GPA hệ 10</p>
+            <div className="my-2 flex items-baseline gap-1.5">
+              <h3 className="text-3xl font-mono font-semibold tracking-tight text-foreground">
                 {overallStats.gpa10.toFixed(2)}
               </h3>
-              <span className="text-[11px] text-muted-foreground font-mono">/ 10.00 thang điểm</span>
+              <span className="text-xs text-muted-foreground font-mono">/ 10.00</span>
             </div>
-            <p className="text-[10.5px] text-muted-foreground flex items-center justify-between">
-              <span>Điểm tổng kết KMA</span>
-              <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 text-primary" />
-            </p>
+            <p className="text-xs text-muted-foreground">Điểm tổng kết</p>
           </div>
         </Link>
 
-        {/* Card 3: Tín chỉ hoàn thành */}
         <Link href="/degree">
-          <div className="bg-card p-4 sm:p-5 rounded-2xl border border-border shadow-xs flex flex-col justify-between h-full cursor-pointer group hover:scale-[1.02] hover:border-primary/40 hover:shadow-md transition-all">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Tín chỉ</p>
-              <BookOpen className="w-4 h-4 text-primary" />
-            </div>
-            <div className="my-2">
-              <h3 className="text-2xl sm:text-3xl font-mono font-black tracking-tight text-foreground">
+          <div className="bg-card p-5 rounded-xl border border-border hover:border-foreground/20 transition-colors duration-150 flex flex-col justify-between h-full cursor-pointer">
+            <p className="text-xs font-medium text-muted-foreground">Tín chỉ</p>
+            <div className="my-2 flex items-baseline gap-1.5">
+              <h3 className="text-3xl font-mono font-semibold tracking-tight text-foreground">
                 {overallStats.credits}
               </h3>
-              <span className="text-[11px] text-muted-foreground font-mono">/ {totalGraduationCredits} tín chỉ</span>
+              <span className="text-xs text-muted-foreground font-mono">/ {totalGraduationCredits} TC</span>
             </div>
-            <p className="text-[10.5px] text-muted-foreground flex items-center justify-between">
-              <span className="truncate">Còn {Math.max(0, totalGraduationCredits - overallStats.credits)} TC để tốt nghiệp</span>
-              <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 text-primary shrink-0 ml-1" />
+            <p className="text-xs text-muted-foreground">
+              Còn {Math.max(0, totalGraduationCredits - overallStats.credits)} TC để tốt nghiệp
             </p>
           </div>
         </Link>
 
-        {/* Card 4: Tiến độ chương trình */}
         <Link href="/degree">
-          <div className="bg-card p-4 sm:p-5 rounded-2xl border border-border shadow-xs flex flex-col justify-between h-full cursor-pointer group hover:scale-[1.02] hover:border-primary/40 hover:shadow-md transition-all">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Tiến độ tốt nghiệp</p>
-              <Award className="w-4 h-4 text-emerald-600" />
-            </div>
+          <div className="bg-card p-5 rounded-xl border border-border hover:border-foreground/20 transition-colors duration-150 flex flex-col justify-between h-full cursor-pointer">
+            <p className="text-xs font-medium text-muted-foreground">Tiến độ tốt nghiệp</p>
             <div className="my-2">
-              <h3 className="text-2xl sm:text-3xl font-mono font-black tracking-tight text-foreground">
+              <h3 className="text-3xl font-mono font-semibold tracking-tight text-foreground">
                 {progressPercent}%
               </h3>
               <div className="w-full bg-muted rounded-full h-1.5 mt-2 overflow-hidden">
                 <div
-                  className="bg-primary h-full rounded-full transition-all duration-500"
+                  className="bg-primary h-full rounded-full transition-colors duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
             </div>
-            <p className="text-[10.5px] text-muted-foreground flex items-center justify-between">
-              <span>Chi tiết tiến độ KMA</span>
-              <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 text-primary" />
-            </p>
+            <p className="text-xs text-muted-foreground">Theo khung đào tạo</p>
           </div>
         </Link>
       </div>
 
-      {/* 2-Column Grid: Today's Timeline + Upcoming Tasks */}
+      {/* Main Content: Wide Chart + Schedule vs Tasks & Exams */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column (2 spans): Today's Classes + GPA Chart */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Today's Classes Section */}
-          <div className="bg-card rounded-2xl border border-border shadow-xs p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-border/70">
+          {/* Primary GPA Trend Chart */}
+          <div className="bg-card rounded-xl border border-border p-5">
+            <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-brand" />
-                <h3 className="font-extrabold text-sm sm:text-base text-foreground">
+                <TrendingUp strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+                <h3 className="font-semibold text-sm text-foreground">
+                  Xu hướng GPA qua các học kỳ
+                </h3>
+              </div>
+              <Link href="/gpa">
+                <span className="text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer transition-colors duration-150">
+                  Chi tiết bảng điểm
+                </span>
+              </Link>
+            </div>
+
+            {gpaTrendData.length > 0 ? (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={gpaTrendData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="gpaGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#E11D48" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="#E11D48" stopOpacity={0.0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                    <XAxis dataKey="semester" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis domain={[0, 4]} stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        borderRadius: '8px',
+                        border: '1px solid hsl(var(--border))',
+                        color: 'hsl(var(--foreground))',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="gpaCum"
+                      stroke="#E11D48"
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#gpaGradient)"
+                      name="GPA tích lũy"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="py-12 text-center text-xs text-muted-foreground">
+                <p>Chưa có dữ liệu bảng điểm để hiển thị biểu đồ</p>
+              </div>
+            )}
+          </div>
+
+          {/* Today's Classes */}
+          <div className="bg-card rounded-xl border border-border p-5">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+              <div className="flex items-center gap-2">
+                <Clock strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+                <h3 className="font-semibold text-sm text-foreground">
                   Lịch học hôm nay
                 </h3>
               </div>
               <Link href="/schedule">
-                <span className="text-xs text-muted-foreground hover:text-foreground font-bold flex items-center gap-1 cursor-pointer">
-                  Toàn bộ lịch <ArrowRight className="w-3 h-3" />
+                <span className="text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer transition-colors duration-150">
+                  Toàn bộ lịch
                 </span>
               </Link>
             </div>
@@ -288,93 +299,37 @@ export function DashboardPage() {
                 {todayClasses.map((ev) => (
                   <div
                     key={ev.id}
-                    className="p-3.5 rounded-xl border border-border bg-muted/30 flex flex-col justify-between space-y-2"
+                    className="p-4 rounded-lg border border-border bg-muted/30 flex flex-col justify-between gap-2"
                   >
-                    <div className="flex items-center justify-between">
-                      <Badge className="bg-primary text-primary-foreground font-black text-xs px-2 py-0.5">
-                        🏢 {ev.room}
-                      </Badge>
-                      <span className="font-mono text-xs font-bold text-foreground">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono font-medium text-foreground">
+                        <MapPin strokeWidth={1.5} className="w-3.5 h-3.5 text-primary" />
+                        {ev.room}
+                      </span>
+                      <span className="font-mono text-xs text-muted-foreground">
                         {ev.startTime} - {ev.endTime}
                       </span>
                     </div>
                     <div>
-                      <h4 className="font-bold text-xs sm:text-sm text-foreground line-clamp-1">
+                      <h4 className="font-medium text-sm text-foreground line-clamp-1">
                         {ev.course.subjectName}
                       </h4>
-                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">{ev.periodLabel}</p>
+                      <p className="text-xs text-muted-foreground font-mono mt-0.5">{ev.periodLabel}</p>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 border-t border-border/40 font-medium">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
                       <span className="truncate">{ev.lecturer}</span>
-                      <span className="font-bold font-mono">{ev.course.credits} TC</span>
+                      <span className="font-mono shrink-0">{ev.course.credits} TC</span>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="py-8 text-center bg-muted/20 rounded-xl border border-dashed border-border p-4">
-                <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-1.5" />
-                <p className="font-bold text-xs text-foreground">Hôm nay không có tiết học trên giảng đường</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Chúc bạn có một ngày tự học và nghỉ ngơi thoải mái!
+              <div className="py-8 text-center bg-muted/20 rounded-lg border border-dashed border-border p-4">
+                <CheckCircle2 strokeWidth={1.5} className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+                <p className="font-medium text-xs text-foreground">Không có tiết học hôm nay</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Lịch học ngày hiện tại trống
                 </p>
-              </div>
-            )}
-          </div>
-
-          {/* GPA Trend Preview Chart */}
-          <div className="bg-card rounded-2xl border border-border shadow-xs p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-brand" />
-                <h3 className="font-extrabold text-sm sm:text-base text-foreground">
-                  Tiến độ GPA qua các học kỳ
-                </h3>
-              </div>
-              <Link href="/gpa">
-                <span className="text-xs text-muted-foreground hover:text-foreground font-bold flex items-center gap-1 cursor-pointer">
-                  Chi tiết điểm <ArrowRight className="w-3 h-3" />
-                </span>
-              </Link>
-            </div>
-
-            {gpaTrendData.length > 0 ? (
-              <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={gpaTrendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="gpaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#E11D48" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#E11D48" stopOpacity={0.0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="semester" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis domain={[0, 4]} stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#111318',
-                        borderRadius: '12px',
-                        border: '1px solid #242730',
-                        color: '#ffffff',
-                        fontSize: '12px',
-                        fontWeight: 'bold',
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="gpaCum"
-                      stroke="#E11D48"
-                      strokeWidth={2.5}
-                      fillOpacity={1}
-                      fill="url(#gpaGradient)"
-                      name="GPA Tích lũy"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <div className="py-10 text-center text-xs text-muted-foreground">
-                <p>Chưa có dữ liệu bảng điểm để vẽ biểu đồ.</p>
               </div>
             )}
           </div>
@@ -382,102 +337,100 @@ export function DashboardPage() {
 
         {/* Right Column: Tasks & Upcoming Exams */}
         <div className="space-y-6">
-          {/* Upcoming Tasks Card */}
-          <div className="bg-card rounded-2xl border border-border shadow-xs p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-border/70">
+          <div className="bg-card rounded-xl border border-border p-5">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <CheckSquare className="w-4 h-4 text-warning" />
-                <h3 className="font-extrabold text-sm text-foreground">
-                  Công việc & Deadline
+                <CheckSquare strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+                <h3 className="font-semibold text-sm text-foreground">
+                  Công việc & hạn nộp
                 </h3>
               </div>
               <Link href="/tasks">
-                <span className="text-xs text-muted-foreground hover:text-foreground font-bold flex items-center gap-1 cursor-pointer">
-                  Tất cả <ArrowRight className="w-3 h-3" />
+                <span className="text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer transition-colors duration-150">
+                  Tất cả
                 </span>
               </Link>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {pendingTasks.length > 0 ? (
                 pendingTasks.map((task) => (
                   <div
                     key={task.id}
                     onClick={() => toggleTaskStatus(task.id)}
-                    className="p-3 rounded-xl border border-border/80 bg-muted/20 hover:bg-muted/50 transition-all cursor-pointer flex items-start gap-2.5"
+                    className="p-3 rounded-lg border border-border bg-muted/20 hover:bg-muted/50 transition-colors duration-150 cursor-pointer flex items-start gap-2.5"
                   >
                     <input
                       type="checkbox"
                       checked={task.status === 'done'}
                       onChange={() => toggleTaskStatus(task.id)}
-                      className="mt-0.5 rounded cursor-pointer accent-brand"
+                      className="mt-0.5 rounded cursor-pointer accent-primary"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-foreground leading-snug truncate">
+                      <p className="text-xs font-medium text-foreground leading-snug truncate">
                         {task.title}
                       </p>
-                      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
-                        <span className="font-mono">Hạn: {task.dueDate}</span>
-                        <Badge
-                          variant="outline"
-                          className={`text-[9px] px-1.5 py-0 font-bold ${
+                      <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+                        <span className="font-mono">{task.dueDate}</span>
+                        <span
+                          className={`font-medium ${
                             task.priority === 'high'
-                              ? 'text-destructive border-destructive/30 bg-destructive/5'
+                              ? 'text-destructive'
                               : task.priority === 'medium'
-                              ? 'text-warning border-warning/30 bg-warning/5'
+                              ? 'text-amber-600'
                               : 'text-muted-foreground'
                           }`}
                         >
                           {task.priority === 'high' ? 'Gấp' : task.priority === 'medium' ? 'Vừa' : 'Thường'}
-                        </Badge>
+                        </span>
                       </div>
                     </div>
                   </div>
                 ))
               ) : (
                 <div className="py-8 text-center text-xs text-muted-foreground">
-                  <p className="font-semibold">Không có deadline nào tồn đọng 🎉</p>
+                  <p>Không có công việc tồn đọng</p>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Upcoming Exam Countdown Card */}
-          <div className="bg-card rounded-2xl border border-border shadow-xs p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-border/70">
+          <div className="bg-card rounded-xl border border-border p-5">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-primary" />
-                <h3 className="font-extrabold text-sm text-foreground">
+                <FileText strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+                <h3 className="font-semibold text-sm text-foreground">
                   Lịch thi sắp tới
                 </h3>
               </div>
               <Link href="/exams">
-                <span className="text-xs text-muted-foreground hover:text-foreground font-bold flex items-center gap-1 cursor-pointer">
-                  Xem hết <ArrowRight className="w-3 h-3" />
+                <span className="text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer transition-colors duration-150">
+                  Xem hết
                 </span>
               </Link>
             </div>
 
             {upcomingExams.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {upcomingExams.map((ex) => (
                   <div
                     key={ex.id}
-                    className="p-3.5 rounded-xl bg-accent/40 border border-border flex items-center justify-between gap-3"
+                    className="p-3 rounded-lg bg-muted/30 border border-border flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <Badge className="bg-primary text-primary-foreground font-black text-[10px] px-2 py-0 mb-1">
-                        🏢 {ex.room}
-                      </Badge>
-                      <h4 className="font-bold text-xs text-foreground leading-snug">
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono text-primary font-medium mb-1">
+                        <MapPin strokeWidth={1.5} className="w-3 h-3" />
+                        {ex.room}
+                      </span>
+                      <h4 className="font-medium text-xs text-foreground leading-snug truncate">
                         {ex.subjectName}
                       </h4>
-                      <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5">
-                        Ngày {ex.examDate} • {ex.examTime}
+                      <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                        {ex.examDate} · {ex.examTime}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="text-xs font-mono font-bold text-brand block">
+                      <span className="text-xs font-mono font-medium text-muted-foreground">
                         {ex.studentNo || 'KMA'}
                       </span>
                     </div>
@@ -485,8 +438,8 @@ export function DashboardPage() {
                 ))}
               </div>
             ) : (
-              <div className="py-6 text-center text-xs text-muted-foreground">
-                <p>Chưa có lịch thi nào được xếp.</p>
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                <p>Chưa có lịch thi nào</p>
               </div>
             )}
           </div>
@@ -494,6 +447,15 @@ export function DashboardPage() {
       </div>
     </div>
   );
+}
+
+function mapEntriesSorted<T>(semMap: Map<string, T>) {
+  return Array.from(semMap.entries()).sort((a, b) => {
+    const [yA, tA] = a[0].split('|');
+    const [yB, tB] = b[0].split('|');
+    if (yA !== yB) return yA.localeCompare(yB);
+    return tA.localeCompare(tB);
+  });
 }
 
 export default DashboardPage;

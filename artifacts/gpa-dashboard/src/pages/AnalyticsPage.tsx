@@ -8,17 +8,15 @@ import {
   BarChart3,
   TrendingUp,
   Award,
-  BookOpen,
   CheckCircle2,
   AlertCircle,
-  GraduationCap,
-  Sparkles,
 } from 'lucide-react';
 import {
   AreaChart,
   Area,
   BarChart,
   Bar,
+  CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
@@ -110,126 +108,124 @@ export function AnalyticsPage() {
   const lowestCourses = [...validCoursesWithScore].reverse().slice(0, 3);
 
   const GRADE_COLORS: Record<string, string> = {
-    'A+': '#10B981',
-    A: '#10B981',
-    'B+': '#E11D48',
-    B: '#E11D48',
-    'C+': '#F59E0B',
-    C: '#F59E0B',
-    'D+': '#FB7185',
-    D: '#FB7185',
-    F: '#991B1B',
+    'A+': '#E11D48',
+    A: '#E11D48',
+    'B+': '#64748B',
+    B: '#64748B',
+    'C+': '#94A3B8',
+    C: '#94A3B8',
+    'D+': '#CBD5E1',
+    D: '#CBD5E1',
+    F: '#DC2626',
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-primary" />
-            Thống kê & Phân tích Học tập
+          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
+            <BarChart3 strokeWidth={1.5} className="w-5 h-5 text-muted-foreground" />
+            Thống kê & phân tích học tập
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Phân tích xu hướng điểm số, phân bố điểm chữ và tiến độ tích lũy tín chỉ
+            Xu hướng GPA, phân bố điểm chữ và tiến độ tích lũy tín chỉ
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge className="bg-primary text-primary-foreground font-black text-xs px-3 py-1.5 rounded-xl shadow-xs">
-            {overallStats.credits} / {progressStats.totalRequired} Tín chỉ
-          </Badge>
+          <span className="text-xs font-mono text-muted-foreground">
+            {overallStats.credits} / {progressStats.totalRequired} tín chỉ
+          </span>
         </div>
       </div>
 
-      {/* Top Charts Grid: GPA Trend + Grade Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Chart 1: GPA Trend */}
-        <div className="bg-card rounded-2xl border border-border shadow-xs p-5 space-y-3">
+      {/* Hierarchical Charts Grid: Trend (3/5) + Distribution (2/5) */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div className="lg:col-span-3 bg-card rounded-xl border border-border p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-primary" />
-            <h3 className="font-extrabold text-sm text-foreground">
-              Biểu đồ GPA theo từng học kỳ
+            <TrendingUp strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            <h3 className="font-semibold text-sm text-foreground">
+              Biểu đồ GPA theo học kỳ
             </h3>
           </div>
           <p className="text-xs text-muted-foreground">
-            So sánh điểm GPA từng kỳ và GPA tích lũy toàn khóa
+            So sánh GPA từng kỳ và GPA tích lũy toàn khóa
           </p>
 
-          <div className="h-56 w-full pt-2">
+          <div className="h-64 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={semestersData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart data={semestersData} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="analyticsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#E11D48" stopOpacity={0.35} />
+                    <stop offset="5%" stopColor="#E11D48" stopOpacity={0.2} />
                     <stop offset="95%" stopColor="#E11D48" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                <YAxis domain={[0, 4]} stroke="#94a3b8" fontSize={10} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="label" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis domain={[0, 4]} stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#111318',
-                    borderRadius: '12px',
-                    border: '1px solid #242730',
-                    color: '#ffffff',
+                    backgroundColor: 'hsl(var(--card))',
+                    borderRadius: '8px',
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--foreground))',
                     fontSize: '12px',
-                    fontWeight: 'bold',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="gpaCum"
                   stroke="#E11D48"
-                  strokeWidth={2.5}
+                  strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#analyticsGrad)"
-                  name="GPA Tích lũy"
+                  name="GPA tích lũy"
                 />
                 <Area
                   type="monotone"
                   dataKey="gpaSem"
-                  stroke="#10B981"
-                  strokeWidth={2}
+                  stroke="#64748B"
+                  strokeWidth={1.75}
                   strokeDasharray="4 4"
                   fill="none"
-                  name="GPA Học kỳ"
+                  name="GPA học kỳ"
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Chart 2: Grade Letter Distribution */}
-        <div className="bg-card rounded-2xl border border-border shadow-xs p-5 space-y-3">
+        <div className="lg:col-span-2 bg-card rounded-xl border border-border p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-brand" />
-            <h3 className="font-extrabold text-sm text-foreground">
-              Phân bố điểm chữ (A / B / C / D / F)
+            <Award strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            <h3 className="font-semibold text-sm text-foreground">
+              Phân bố điểm chữ
             </h3>
           </div>
           <p className="text-xs text-muted-foreground">
-            Số lượng học phần theo từng thang điểm chữ đã đạt được
+            Số lượng học phần theo thang điểm chữ
           </p>
 
-          <div className="h-56 w-full pt-2">
+          <div className="h-64 w-full pt-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={gradeDistribution} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <XAxis dataKey="grade" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} allowDecimals={false} />
+              <BarChart data={gradeDistribution} margin={{ top: 10, right: 12, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="grade" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#111318',
-                    borderRadius: '12px',
-                    border: 'none',
-                    color: '#ffffff',
+                    backgroundColor: 'hsl(var(--card))',
+                    borderRadius: '8px',
+                    border: '1px solid hsl(var(--border))',
+                    color: 'hsl(var(--foreground))',
                     fontSize: '12px',
-                    fontWeight: 'bold',
                   }}
                 />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]} name="Số môn">
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} name="Số môn">
                   {gradeDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={GRADE_COLORS[entry.grade] || '#E11D48'} />
+                    <Cell key={`cell-${index}`} fill={GRADE_COLORS[entry.grade] || '#64748B'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -240,12 +236,11 @@ export function AnalyticsPage() {
 
       {/* Top High Scoring Courses vs Courses to Improve */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Best Subjects */}
-        <div className="bg-card rounded-2xl border border-border shadow-xs p-5 space-y-3">
+        <div className="bg-card rounded-xl border border-border p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <h3 className="font-extrabold text-sm text-foreground">
-              Môn học đạt điểm cao nhất
+            <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            <h3 className="font-semibold text-sm text-foreground">
+              Môn học điểm cao nhất
             </h3>
           </div>
 
@@ -253,35 +248,34 @@ export function AnalyticsPage() {
             {topCourses.map((c, i) => (
               <div
                 key={i}
-                className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 flex items-center justify-between gap-3"
+                className="p-3 rounded-lg bg-muted/30 border border-border flex items-center justify-between gap-3"
               >
-                <div>
-                  <h4 className="font-bold text-xs text-foreground leading-snug">
+                <div className="min-w-0">
+                  <h4 className="font-medium text-xs text-foreground leading-snug truncate">
                     {c.subject}
                   </h4>
-                  <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5">
-                    {c.code} • {c.credits} Tín chỉ
+                  <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                    {c.code || '—'} · {c.credits} tín chỉ
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="font-mono text-base font-black text-emerald-700 dark:text-emerald-400 block">
+                  <span className="font-mono text-sm font-semibold text-foreground block">
                     {c.course}
                   </span>
-                  <Badge className="bg-emerald-600 text-white font-bold text-[9px] px-1 py-0">
-                    Điểm {c.letter}
-                  </Badge>
+                  <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
+                    {c.letter}
+                  </span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Subjects Needing Improvement */}
-        <div className="bg-card rounded-2xl border border-border shadow-xs p-5 space-y-3">
+        <div className="bg-card rounded-xl border border-border p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-500" />
-            <h3 className="font-extrabold text-sm text-foreground">
-              Môn học cần cải thiện hoặc học lại
+            <AlertCircle strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            <h3 className="font-semibold text-sm text-foreground">
+              Môn học cần cải thiện
             </h3>
           </div>
 
@@ -289,23 +283,23 @@ export function AnalyticsPage() {
             {lowestCourses.map((c, i) => (
               <div
                 key={i}
-                className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 flex items-center justify-between gap-3"
+                className="p-3 rounded-lg bg-muted/30 border border-border flex items-center justify-between gap-3"
               >
-                <div>
-                  <h4 className="font-bold text-xs text-foreground leading-snug">
+                <div className="min-w-0">
+                  <h4 className="font-medium text-xs text-foreground leading-snug truncate">
                     {c.subject}
                   </h4>
-                  <p className="text-[10.5px] font-mono text-muted-foreground mt-0.5">
-                    {c.code} • {c.credits} Tín chỉ
+                  <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                    {c.code || '—'} · {c.credits} tín chỉ
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="font-mono text-base font-black text-amber-700 dark:text-amber-400 block">
+                  <span className="font-mono text-sm font-semibold text-foreground block">
                     {c.course}
                   </span>
-                  <Badge className="bg-amber-500 text-white font-bold text-[9px] px-1 py-0">
-                    Điểm {c.letter}
-                  </Badge>
+                  <span className="text-xs font-mono text-primary">
+                    {c.letter}
+                  </span>
                 </div>
               </div>
             ))}

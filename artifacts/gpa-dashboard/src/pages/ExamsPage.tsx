@@ -20,8 +20,6 @@ import {
   Clock,
   MapPin,
   User,
-  AlertCircle,
-  Sparkles,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -69,7 +67,7 @@ export function ExamsPage() {
     });
 
     toast({
-      title: 'Đã thêm lịch thi thành công! 📝',
+      title: 'Đã thêm lịch thi',
       description: `${examSubject} (${examDate})`,
     });
 
@@ -91,14 +89,14 @@ export function ExamsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <FileText className="w-6 h-6 text-brand" />
-            Lịch Thi & Phòng Thi
+          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
+            <FileText strokeWidth={1.5} className="w-5 h-5 text-muted-foreground" />
+            Lịch thi & phòng thi
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Theo dõi thời gian thi, phòng thi, số báo danh và đếm ngược ngày thi
+            Theo dõi thời gian, phòng thi, số báo danh và đếm ngược ngày thi
           </p>
         </div>
 
@@ -106,9 +104,9 @@ export function ExamsPage() {
           <Button
             size="sm"
             onClick={() => setCreateDialogOpen(true)}
-            className="bg-primary text-primary-foreground hover:opacity-90 h-8.5 shadow-xs font-bold text-xs rounded-xl px-3.5"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 h-9 font-medium text-xs rounded-lg px-3.5"
           >
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            <Plus strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
             Thêm lịch thi
           </Button>
         </div>
@@ -124,73 +122,72 @@ export function ExamsPage() {
           return (
             <Card
               key={exam.id}
-              className={`border-border bg-card rounded-2xl shadow-xs hover:shadow-md transition-all flex flex-col justify-between ${
+              className={`border-border bg-card rounded-xl shadow-none transition-colors duration-150 flex flex-col justify-between ${
                 isPast ? 'opacity-50' : ''
               }`}
             >
               <CardContent className="p-5 space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
-                  <Badge className="bg-primary text-primary-foreground font-black text-xs px-2.5 py-0.5 shadow-2xs">
-                    🏢 {exam.room}
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono font-medium text-primary">
+                    <MapPin strokeWidth={1.5} className="w-3.5 h-3.5" />
+                    {exam.room}
+                  </span>
 
                   <Badge
                     variant="outline"
-                    className={`font-mono text-xs font-extrabold px-2 py-0.5 ${
+                    className={`font-mono text-xs font-medium px-2 py-0.5 rounded-md ${
                       isToday
                         ? 'bg-destructive/10 text-destructive border-destructive/30'
                         : daysLeft > 0 && daysLeft <= 3
-                        ? 'bg-warning/10 text-warning border-warning/30'
+                        ? 'bg-amber-500/10 text-amber-700 border-amber-500/30'
                         : 'bg-muted text-muted-foreground'
                     }`}
                   >
-                    {isPast ? 'Đã thi xong' : isToday ? '🔥 HÔM NAY THI' : `Còn ${daysLeft} ngày`}
+                    {isPast ? 'Đã thi xong' : isToday ? 'Hôm nay thi' : `Còn ${daysLeft} ngày`}
                   </Badge>
                 </div>
 
                 <div>
-                  <h3 className="font-black text-base text-foreground leading-snug">
+                  <h3 className="font-semibold text-base text-foreground leading-snug">
                     {exam.subjectName}
                   </h3>
                   <div className="flex items-center gap-2 mt-1 font-mono text-xs text-muted-foreground">
                     <span>{exam.courseCode}</span>
-                    <span>•</span>
-                    <Badge variant="secondary" className="text-[10px] font-bold px-1.5 py-0">
-                      {exam.examType}
-                    </Badge>
+                    <span>·</span>
+                    <span>{exam.examType}</span>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 pt-2 border-t border-border/60 text-xs text-muted-foreground">
+                <div className="space-y-1.5 pt-2.5 border-t border-border text-xs text-muted-foreground">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-brand" />
-                      Ngày thi:
+                      <Calendar strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
+                      Ngày thi
                     </span>
-                    <span className="font-bold text-foreground font-mono">{exam.examDate}</span>
+                    <span className="font-medium text-foreground font-mono">{exam.examDate}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-brand" />
-                      Giờ thi:
+                      <Clock strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
+                      Giờ thi
                     </span>
-                    <span className="font-bold text-foreground font-mono">{exam.examTime}</span>
+                    <span className="font-medium text-foreground font-mono">{exam.examTime}</span>
                   </div>
 
                   {exam.studentNo && (
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-primary" />
-                        Số báo danh:
+                        <User strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
+                        Số báo danh
                       </span>
-                      <span className="font-extrabold text-brand font-mono">{exam.studentNo}</span>
+                      <span className="font-medium text-primary font-mono">{exam.studentNo}</span>
                     </div>
                   )}
                 </div>
 
                 {exam.notes && (
-                  <p className="text-[11px] bg-muted/40 p-2 rounded-xl text-muted-foreground italic border border-border/40">
+                  <p className="text-xs bg-muted/40 p-2.5 rounded-lg text-muted-foreground border border-border">
                     {exam.notes}
                   </p>
                 )}
@@ -202,7 +199,7 @@ export function ExamsPage() {
                     onClick={() => deleteExam(exam.id)}
                     className="h-7 text-xs text-muted-foreground hover:text-destructive gap-1 px-2"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 strokeWidth={1.5} className="w-3.5 h-3.5" />
                     Xóa lịch
                   </Button>
                 </div>
@@ -213,18 +210,18 @@ export function ExamsPage() {
       </div>
 
       {sortedExams.length === 0 && (
-        <div className="py-20 text-center bg-card rounded-2xl border border-dashed border-border p-6 shadow-xs">
-          <FileText className="w-12 h-12 text-muted-foreground/40 mx-auto mb-2.5" />
-          <h3 className="font-bold text-base text-foreground">Chưa có lịch thi nào</h3>
+        <div className="py-16 text-center bg-card rounded-xl border border-dashed border-border p-6">
+          <FileText strokeWidth={1.5} className="w-8 h-8 text-muted-foreground mx-auto mb-2.5" />
+          <h3 className="font-semibold text-sm text-foreground">Chưa có lịch thi nào</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            Thêm lịch thi các môn học để ứng dụng tự động đếm ngược ngày thi cho bạn.
+            Thêm lịch thi các môn học để theo dõi phòng thi và đếm ngược ngày thi
           </p>
           <Button
             onClick={() => setCreateDialogOpen(true)}
             size="sm"
-            className="mt-4 font-bold text-xs h-8.5 px-4 gap-1.5 shadow-xs bg-primary text-primary-foreground rounded-xl"
+            className="mt-4 font-medium text-xs h-9 px-4 gap-1.5 bg-primary text-primary-foreground rounded-lg"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus strokeWidth={1.5} className="w-3.5 h-3.5" />
             Thêm lịch thi
           </Button>
         </div>
@@ -232,19 +229,19 @@ export function ExamsPage() {
 
       {/* Create Exam Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[460px] rounded-2xl p-5 border border-border bg-card">
+        <DialogContent className="sm:max-w-[460px] rounded-xl p-6 border border-border bg-card shadow-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-extrabold flex items-center gap-2">
-              <Plus className="w-4 h-4 text-brand" />
+            <DialogTitle className="text-base font-semibold flex items-center gap-2">
+              <Plus strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
               Thêm lịch thi mới
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleCreateExam} className="space-y-3.5 pt-2">
+          <form onSubmit={handleCreateExam} className="space-y-3 pt-2">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Tên môn thi</Label>
+              <Label className="text-xs font-medium text-foreground">Tên môn thi</Label>
               <Input
-                placeholder="VD: Vật lý đại cương 2..."
+                placeholder="Ví dụ: Vật lý đại cương 2"
                 value={examSubject}
                 onChange={(e) => setExamSubject(e.target.value)}
                 className="text-xs h-9 rounded-lg"
@@ -252,11 +249,11 @@ export function ExamsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Mã môn học</Label>
+                <Label className="text-xs font-medium text-foreground">Mã môn học</Label>
                 <Input
-                  placeholder="VD: PHY102"
+                  placeholder="CBLH2"
                   value={examCode}
                   onChange={(e) => setExamCode(e.target.value)}
                   className="text-xs h-9 rounded-lg font-mono"
@@ -264,7 +261,7 @@ export function ExamsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Hình thức thi</Label>
+                <Label className="text-xs font-medium text-foreground">Hình thức thi</Label>
                 <Select
                   value={examType}
                   onValueChange={(val: any) => setExamType(val)}
@@ -272,18 +269,18 @@ export function ExamsPage() {
                   <SelectTrigger className="text-xs h-9 rounded-lg">
                     <SelectValue placeholder="Loại thi" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="Cuối kỳ" className="text-xs font-bold">Cuối kỳ</SelectItem>
-                    <SelectItem value="Giữa kỳ" className="text-xs font-bold">Giữa kỳ</SelectItem>
-                    <SelectItem value="Thi lại" className="text-xs font-bold text-destructive">Thi lại</SelectItem>
+                  <SelectContent className="rounded-lg">
+                    <SelectItem value="Cuối kỳ" className="text-xs font-medium">Cuối kỳ</SelectItem>
+                    <SelectItem value="Giữa kỳ" className="text-xs font-medium">Giữa kỳ</SelectItem>
+                    <SelectItem value="Thi lại" className="text-xs font-medium text-destructive">Thi lại</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Ngày thi</Label>
+                <Label className="text-xs font-medium text-foreground">Ngày thi</Label>
                 <Input
                   type="date"
                   value={examDate}
@@ -294,9 +291,9 @@ export function ExamsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Giờ thi</Label>
+                <Label className="text-xs font-medium text-foreground">Giờ thi</Label>
                 <Input
-                  placeholder="VD: 09:00 - 10:30"
+                  placeholder="09:00 - 10:30"
                   value={examTime}
                   onChange={(e) => setExamTime(e.target.value)}
                   className="text-xs h-9 rounded-lg font-mono"
@@ -304,11 +301,11 @@ export function ExamsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Phòng thi</Label>
+                <Label className="text-xs font-medium text-foreground">Phòng thi</Label>
                 <Input
-                  placeholder="VD: 402-TA1"
+                  placeholder="402-TA1"
                   value={examRoom}
                   onChange={(e) => setExamRoom(e.target.value)}
                   className="text-xs h-9 rounded-lg font-mono"
@@ -316,9 +313,9 @@ export function ExamsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Số báo danh (SBD)</Label>
+                <Label className="text-xs font-medium text-foreground">Số báo danh (SBD)</Label>
                 <Input
-                  placeholder="VD: SBD 45"
+                  placeholder="45"
                   value={examStudentNo}
                   onChange={(e) => setExamStudentNo(e.target.value)}
                   className="text-xs h-9 rounded-lg font-mono"
@@ -327,17 +324,17 @@ export function ExamsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Ghi chú (tùy chọn)</Label>
+              <Label className="text-xs font-medium text-foreground">Ghi chú (tùy chọn)</Label>
               <Input
-                placeholder="VD: Mang theo máy tính, thi trắc nghiệm..."
+                placeholder="Ví dụ: Mang máy tính, thi trắc nghiệm"
                 value={examNotes}
                 onChange={(e) => setExamNotes(e.target.value)}
                 className="text-xs h-9 rounded-lg"
               />
             </div>
 
-            <Button type="submit" className="w-full font-bold text-xs h-9 rounded-xl shadow-xs mt-2 bg-primary text-primary-foreground">
-              <Plus className="w-4 h-4 mr-1.5" />
+            <Button type="submit" className="w-full font-medium text-xs h-9 rounded-lg mt-2 bg-primary text-primary-foreground">
+              <Plus strokeWidth={1.5} className="w-4 h-4 mr-1.5" />
               Lưu lịch thi
             </Button>
           </form>

@@ -7,10 +7,6 @@ import { Badge } from '@/components/ui/badge';
 import {
   Settings,
   RefreshCw,
-  School,
-  Database,
-  CheckCircle2,
-  AlertCircle,
   Trash2,
   Server,
   User,
@@ -20,8 +16,6 @@ import {
   Mail,
   MessageCircle,
   ExternalLink,
-  Sparkles,
-  Heart,
   Code2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -65,14 +59,14 @@ export function SettingsPage() {
 
       if (timetableRes.success || gpaRes.data?.isLive) {
         toast({
-          title: 'Đồng bộ toàn bộ thành công! 🎉',
-          description: 'Thời khóa biểu và bảng điểm KMA đã được làm mới.',
+          title: 'Đồng bộ dữ liệu thành công',
+          description: 'Thời khóa biểu và bảng điểm đã được làm mới.',
         });
       } else {
         toast({
           variant: 'destructive',
-          title: 'Cần đăng nhập Cổng',
-          description: 'Vui lòng đăng nhập lại để cập nhật dữ liệu trực tuyến.',
+          title: 'Cần đăng nhập cổng trường',
+          description: 'Vui lòng đăng nhập lại để cập nhật dữ liệu.',
         });
         setQldtDialogOpen(true);
       }
@@ -89,8 +83,16 @@ export function SettingsPage() {
 
   const handleClearCache = () => {
     if (confirm('Bạn có chắc chắn muốn xóa toàn bộ bộ nhớ đệm cục bộ không?')) {
+      localStorage.removeItem('actvn_cookie');
+      localStorage.removeItem('actvn_ua');
+      localStorage.removeItem('actvn_cached_grades_data');
+      localStorage.removeItem('actvn_local_edits');
+      localStorage.removeItem('actvn_planned_subjects');
+      localStorage.removeItem('actvn_deleted_stts');
+      localStorage.removeItem('actvn_qldt_cookie');
       localStorage.removeItem('actvn_qldt_credentials');
-      localStorage.removeItem('actvn_qldt_cached_timetable');
+      localStorage.removeItem('actvn_cached_timetable');
+      localStorage.removeItem('kma_curriculum_latest');
       localStorage.removeItem('kma_academic_tasks_v2');
       localStorage.removeItem('kma_academic_exams_v2');
       localStorage.removeItem('kma_academic_notifications_v2');
@@ -105,122 +107,25 @@ export function SettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl pb-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <Settings className="w-6 h-6 text-primary" />
-            Cài đặt & Trung tâm Hệ thống
+          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
+            <Settings strokeWidth={1.5} className="w-5 h-5 text-muted-foreground" />
+            Cài đặt & đồng bộ
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Quản lý kết nối Cổng Đào tạo (QLĐT), Khảo thí, thông tin tác giả và dữ liệu
+            Quản lý kết nối Cổng QLĐT, Cổng Khảo thí và dữ liệu cục bộ
           </p>
         </div>
       </div>
 
-      {/* Developer & Contact Card (Tác giả & Liên hệ) */}
-      <Card className="border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 rounded-2xl shadow-xs p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-white flex items-center justify-center font-black text-lg shadow-sm shadow-primary/20 shrink-0">
-              MH
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-black text-base text-foreground">
-                  Sinh Viên Mật Mã
-                </h3>
-                <Badge className="bg-primary/10 text-primary border-primary/20 font-bold text-[10.5px] px-2 py-0.5 rounded-md">
-                  Gehihi CODE
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Sinh viên Học viện Kỹ thuật Mật mã
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <a
-              href="https://github.com/Phamminhhaik7/KMAStudentOS"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8.5 text-xs font-bold gap-1.5 rounded-xl border-border hover:border-primary/40 hover:text-primary transition-all cursor-pointer"
-              >
-                <Github className="w-4 h-4" />
-                <span>GitHub</span>
-                <ExternalLink className="w-3 h-3 opacity-60" />
-              </Button>
-            </a>
-          </div>
-        </div>
-
-        {/* Contact Links Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <a
-            href="mailto:CT100127@actvn.edu.vn"
-            className="p-3.5 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-primary/5 transition-all group flex items-center gap-3"
-          >
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Mail className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] text-muted-foreground font-medium">Email liên hệ</p>
-              <p className="text-xs font-bold text-foreground truncate">CT100127@actvn.edu.vn</p>
-            </div>
-          </a>
-
-          <a
-            href="https://github.com/Phamminhhaik7/KMAStudentOS"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-3.5 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-primary/5 transition-all group flex items-center gap-3"
-          >
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <Code2 className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] text-muted-foreground font-medium">Mã nguồn dự án</p>
-              <p className="text-xs font-bold text-foreground truncate">KMAStudentOS Repo</p>
-            </div>
-          </a>
-
-          <a
-            href="https://github.com/Phamminhhaik7/KMAStudentOS/issues"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-3.5 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-primary/5 transition-all group flex items-center gap-3"
-          >
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <MessageCircle className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] text-muted-foreground font-medium">Góp ý & Báo lỗi</p>
-              <p className="text-xs font-bold text-foreground truncate">Gửi phản hồi / Issues</p>
-            </div>
-          </a>
-        </div>
-
-        {/* Project Badge */}
-        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground border-t border-border/60">
-          <div className="flex items-center gap-1.5">
-            <Heart className="w-3.5 h-3.5 text-primary fill-primary" />
-            <span>Phát triển vì cộng đồng sinh viên Học viện Kỹ thuật Mật mã (KMA)</span>
-          </div>
-          <span className="font-mono font-bold text-foreground/80">KMA Student OS v2.2.0</span>
-        </div>
-      </Card>
-
       {/* Sync Status Hub */}
-      <Card className="border-border bg-card rounded-2xl shadow-xs p-5 sm:p-6 space-y-4">
+      <Card className="border-border bg-card rounded-xl shadow-none p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Server className="w-5 h-5 text-primary" />
-            <h3 className="font-extrabold text-base text-foreground">
-              Trạng thái Đồng bộ Cổng Trường
+          <div className="flex items-center gap-2">
+            <Server strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            <h3 className="font-semibold text-sm text-foreground">
+              Trạng thái đồng bộ cổng trường
             </h3>
           </div>
 
@@ -228,27 +133,26 @@ export function SettingsPage() {
             onClick={handleSyncAll}
             disabled={isSyncing}
             size="sm"
-            className="bg-primary text-primary-foreground font-bold text-xs h-8.5 rounded-xl px-3.5 shadow-xs hover:opacity-90 transition-all cursor-pointer"
+            className="bg-primary text-primary-foreground font-medium text-xs h-9 rounded-lg px-3.5 hover:bg-primary/90 transition-colors duration-150 cursor-pointer"
           >
             {isSyncing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+              <Loader2 strokeWidth={1.5} className="w-3.5 h-3.5 animate-spin mr-1.5" />
             ) : (
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              <RefreshCw strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
             )}
             Đồng bộ ngay
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-          {/* Service 1: Cổng QLĐT */}
-          <div className="p-4 rounded-xl bg-muted/40 border border-border flex items-start justify-between gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div className="p-4 rounded-lg bg-muted/40 border border-border flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-xs text-foreground">Cổng QLĐT (Thời khóa biểu)</span>
-                <span className={`w-2 h-2 rounded-full ${timetable?.isLive ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
+                <span className="font-medium text-xs text-foreground">Cổng QLĐT (Thời khóa biểu)</span>
+                <span className={`w-1.5 h-1.5 rounded-full ${timetable?.isLive ? 'bg-emerald-600' : 'bg-muted-foreground/50'}`} />
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">qldt.actvn.edu.vn</p>
-              <p className="text-[11px] text-muted-foreground mt-2">
+              <p className="text-xs text-muted-foreground mt-0.5 font-mono">qldt.actvn.edu.vn</p>
+              <p className="text-xs text-muted-foreground mt-2">
                 {timetable?.courses ? `Đã đồng bộ ${timetable.courses.length} học phần` : 'Chưa có dữ liệu'}
               </p>
             </div>
@@ -256,21 +160,20 @@ export function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={() => setQldtDialogOpen(true)}
-              className="text-xs h-8 rounded-lg font-bold border-border"
+              className="text-xs h-8 rounded-lg font-medium border-border"
             >
               Cấu hình
             </Button>
           </div>
 
-          {/* Service 2: Cổng Khảo thí */}
-          <div className="p-4 rounded-xl bg-muted/40 border border-border flex items-start justify-between gap-3">
+          <div className="p-4 rounded-lg bg-muted/40 border border-border flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-xs text-foreground">Cổng Khảo thí (Bảng điểm)</span>
-                <span className={`w-2 h-2 rounded-full ${isGpaLive ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
+                <span className="font-medium text-xs text-foreground">Cổng Khảo thí (Bảng điểm)</span>
+                <span className={`w-1.5 h-1.5 rounded-full ${isGpaLive ? 'bg-emerald-600' : 'bg-muted-foreground/50'}`} />
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">khaothi.actvn.edu.vn</p>
-              <p className="text-[11px] text-muted-foreground mt-2">
+              <p className="text-xs text-muted-foreground mt-0.5 font-mono">ktdbcl.actvn.edu.vn</p>
+              <p className="text-xs text-muted-foreground mt-2">
                 {grades ? `Đã đồng bộ ${grades.length} môn học` : 'Chưa có dữ liệu'}
               </p>
             </div>
@@ -278,7 +181,7 @@ export function SettingsPage() {
               variant="outline"
               size="sm"
               onClick={() => setGpaDialogOpen(true)}
-              className="text-xs h-8 rounded-lg font-bold border-border"
+              className="text-xs h-8 rounded-lg font-medium border-border"
             >
               Cấu hình
             </Button>
@@ -287,58 +190,137 @@ export function SettingsPage() {
       </Card>
 
       {/* Student Profile Card */}
-      <Card className="border-border bg-card rounded-2xl shadow-xs p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <User className="w-5 h-5 text-primary" />
-          <h3 className="font-extrabold text-base text-foreground">
-            Thông tin Tài khoản Đăng nhập
+      <Card className="border-border bg-card rounded-xl shadow-none p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <User strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+          <h3 className="font-semibold text-sm text-foreground">
+            Thông tin tài khoản
           </h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
           <div className="space-y-1">
-            <p className="text-muted-foreground text-[11px]">Họ và tên</p>
-            <p className="font-bold text-sm text-foreground">{studentName}</p>
+            <p className="text-muted-foreground text-xs font-sans">Họ và tên</p>
+            <p className="font-medium text-sm text-foreground">{studentName === 'CHƯA ĐĂNG NHẬP' ? 'Chưa đăng nhập' : studentName}</p>
           </div>
 
           <div className="space-y-1">
-            <p className="text-muted-foreground text-[11px]">Mã sinh viên (MSSV)</p>
-            <p className="font-bold text-sm text-foreground">{studentId}</p>
+            <p className="text-muted-foreground text-xs font-sans">Mã sinh viên</p>
+            <p className="font-medium text-sm text-foreground">{studentId}</p>
           </div>
 
           <div className="space-y-1">
-            <p className="text-muted-foreground text-[11px]">Học viện</p>
-            <p className="font-bold text-xs text-foreground">Học viện Kỹ thuật Mật mã (KMA)</p>
+            <p className="text-muted-foreground text-xs font-sans">Học viện</p>
+            <p className="font-medium text-xs text-foreground font-sans">Học viện Kỹ thuật Mật mã (KMA)</p>
           </div>
 
           <div className="space-y-1">
-            <p className="text-muted-foreground text-[11px]">Bảo mật & Quyền riêng tư</p>
-            <p className="font-bold text-xs text-emerald-600 flex items-center gap-1">
-              <Shield className="w-3.5 h-3.5" />
-              Lưu trữ an toàn trên thiết bị (LocalStorage)
+            <p className="text-muted-foreground text-xs font-sans">Lưu trữ dữ liệu</p>
+            <p className="font-medium text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-sans">
+              <Shield strokeWidth={1.5} className="w-3.5 h-3.5" />
+              Lưu cục bộ trên trình duyệt (LocalStorage)
             </p>
           </div>
         </div>
       </Card>
 
+      {/* Developer & Contact Card */}
+      <Card className="border-border bg-card rounded-xl shadow-none p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm shrink-0">
+              MH
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-foreground">
+                  Sinh viên Mật mã
+                </h3>
+                <span className="text-xs font-mono text-muted-foreground">
+                  · Gehihi
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Học viện Kỹ thuật Mật mã
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="https://github.com/Phamminhhaik7/KMAStudentOS"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs font-medium gap-1.5 rounded-lg border-border hover:bg-muted/60 cursor-pointer"
+            >
+              <Github strokeWidth={1.5} className="w-3.5 h-3.5" />
+              <span>GitHub</span>
+              <ExternalLink strokeWidth={1.5} className="w-3 h-3 opacity-60" />
+            </Button>
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <a
+            href="mailto:CT100127@actvn.edu.vn"
+            className="p-3 rounded-lg bg-muted/30 border border-border hover:border-foreground/20 transition-colors duration-150 flex items-center gap-3"
+          >
+            <Mail strokeWidth={1.5} className="w-4 h-4 text-muted-foreground shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Email liên hệ</p>
+              <p className="text-xs font-medium text-foreground truncate">CT100127@actvn.edu.vn</p>
+            </div>
+          </a>
+
+          <a
+            href="https://github.com/Phamminhhaik7/KMAStudentOS"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="p-3 rounded-lg bg-muted/30 border border-border hover:border-foreground/20 transition-colors duration-150 flex items-center gap-3"
+          >
+            <Code2 strokeWidth={1.5} className="w-4 h-4 text-muted-foreground shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Mã nguồn</p>
+              <p className="text-xs font-medium text-foreground truncate">KMAStudentOS</p>
+            </div>
+          </a>
+
+          <a
+            href="https://github.com/Phamminhhaik7/KMAStudentOS/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="p-3 rounded-lg bg-muted/30 border border-border hover:border-foreground/20 transition-colors duration-150 flex items-center gap-3"
+          >
+            <MessageCircle strokeWidth={1.5} className="w-4 h-4 text-muted-foreground shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Phản hồi</p>
+              <p className="text-xs font-medium text-foreground truncate">Gửi Issues</p>
+            </div>
+          </a>
+        </div>
+      </Card>
+
       {/* Danger Zone */}
-      <Card className="border-destructive/30 bg-destructive/5 rounded-2xl p-5 sm:p-6 space-y-3">
+      <Card className="border-destructive/30 bg-destructive/5 rounded-xl shadow-none p-5 space-y-3">
         <div className="flex items-center gap-2">
-          <Trash2 className="w-5 h-5 text-destructive" />
-          <h3 className="font-extrabold text-sm text-destructive">
-            Xóa dữ liệu bộ nhớ đệm cục bộ
+          <Trash2 strokeWidth={1.5} className="w-4 h-4 text-destructive" />
+          <h3 className="font-semibold text-sm text-destructive">
+            Xóa bộ nhớ đệm cục bộ
           </h3>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Xóa toàn bộ token phiên đăng nhập đã lưu, danh sách bài tập và lịch thi offline trên trình duyệt này.
+          Xóa toàn bộ token phiên đăng nhập đã lưu, bảng điểm cache, thời khóa biểu, bài tập và lịch thi trên trình duyệt này
         </p>
         <Button
           variant="destructive"
           size="sm"
           onClick={handleClearCache}
-          className="font-bold text-xs h-8.5 rounded-xl px-4"
+          className="font-medium text-xs h-8 rounded-lg px-4"
         >
-          Xóa toàn bộ Cache
+          Xóa toàn bộ cache
         </Button>
       </Card>
 

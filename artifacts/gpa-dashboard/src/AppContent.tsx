@@ -30,7 +30,7 @@ function AppContent() {
       const res = await refetch();
       if (res.data?.isLive && res.data.grades.length > 0) {
         toast({
-          title: 'Đồng bộ điểm thi thành công! 🎉',
+          title: 'Đồng bộ điểm thi thành công',
           description: `Đã cập nhật bảng điểm mới nhất (${res.data.grades.length} môn học).`,
         });
       } else if (!hasCookie || !res.data?.isLive) {
@@ -81,7 +81,7 @@ function AppContent() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground">
         <Loader2 className="w-10 h-10 animate-spin text-primary mb-5" />
-        <p className="font-mono text-sm text-muted-foreground animate-pulse font-medium tracking-wide">Đang tải dữ liệu học tập...</p>
+        <p className="font-mono text-sm text-muted-foreground font-medium">Đang tải dữ liệu học tập</p>
       </div>
     );
   }
@@ -112,7 +112,7 @@ function AppContent() {
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">Chi tiết học kỳ & Bảng điểm</h2>
+            <h2 className="text-xl font-semibold text-foreground tracking-tight">Chi tiết học kỳ & bảng điểm</h2>
             <p className="text-xs text-muted-foreground mt-0.5">Nhấp vào điểm trong bảng để chỉnh sửa hoặc dự phóng điểm số.</p>
           </div>
           <div className="flex gap-2.5 items-center w-full sm:w-auto">

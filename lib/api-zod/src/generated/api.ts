@@ -58,6 +58,32 @@ export const GetGradesResponse = zod.object({
 
 
 /**
+ * Fetches the KTDBCL login page to obtain a fresh Joomla session cookie and Akeeba SocialLogin CSRF state, then returns the Microsoft OAuth authorize URL with response_mode=fragment.
+ * @summary Get Microsoft OAuth authorize URL bound to a fresh KTDBCL Joomla session
+ */
+export const GetMicrosoftAuthUrlResponse = zod.object({
+  "authUrl": zod.string(),
+  "state": zod.string()
+})
+
+
+/**
+ * @summary Login directly to KTDBCL portal with student credentials
+ */
+export const LoginKtdbclBody = zod.object({
+  "username": zod.string(),
+  "password": zod.string()
+})
+
+export const LoginKtdbclResponse = zod.object({
+  "cookie": zod.string(),
+  "studentInfo": zod.string(),
+  "studentId": zod.string(),
+  "studentName": zod.string()
+})
+
+
+/**
  * The ACTVN portal's Microsoft Edu login always redirects back to the school's own domain (its OAuth client is hardcoded to that redirect_uri), so the browser cannot capture the result directly. Instead, the user copies the final redirect URL (which contains a Microsoft `code` query parameter) and pastes it here. The server exchanges that code with the portal, resolves the portal's duplicate-named Set-Cookie headers (keeping the last value for each name), and returns a single usable session cookie string.
  * @summary Exchange a Microsoft login redirect URL for a portal session cookie
  */

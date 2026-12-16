@@ -202,8 +202,16 @@ export function parseTimetableHtml(html: string): ParsedTimetable {
     const className = $(cols[1]).text().trim();
     const courseCode = $(cols[2]).text().trim();
     const timeHtml = $(cols[3]).html() || "";
-    const room = $(cols[4]).text().trim().replace(/\s+/g, " ");
-    const lecturer = $(cols[5]).text().trim().replace(/\s+/g, " ");
+    const roomHtml = ($(cols[4]).html() || "").replace(/<br\s*\/?>/gi, " ");
+    const room = cheerio.load(roomHtml, {}, false).text().trim().replace(/\s+/g, " ");
+    const lecturerHtml = ($(cols[5]).html() || "").replace(/<br\s*\/?>/gi, ", ");
+    const lecturer = cheerio
+      .load(lecturerHtml, {}, false)
+      .text()
+      .replace(/\s*,\s*/g, ", ")
+      .replace(/^,\s*|,\s*$/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
     const capacity = parseInt($(cols[6]).text().trim(), 10) || 0;
     const enrolled = parseInt($(cols[7]).text().trim(), 10) || 0;
     const credits = parseFloat($(cols[8]).text().trim()) || 0;

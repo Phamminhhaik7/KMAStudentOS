@@ -81,22 +81,22 @@ export const GradeRow = memo(({ grade, allGrades = [], gpaScale, onUpdate, onDel
   const isExcluded = isPE || isRetakePrev;
 
   return (
-    <TableRow className={`group transition-colors hover:bg-muted/30 ${isExcluded ? "opacity-60 grayscale-[0.5]" : ""}`}>
+    <TableRow className={`group transition-colors duration-150 hover:bg-muted/30 ${isExcluded ? "opacity-60" : ""}`}>
       <TableCell className="font-mono text-xs text-muted-foreground w-16">{grade.code}</TableCell>
-      <TableCell className="max-w-[200px] font-medium">
-        <div className="truncate text-foreground/90" title={grade.subject}>{grade.subject}</div>
+      <TableCell className="max-w-[200px] font-normal">
+        <div className="truncate text-foreground" title={grade.subject}>{grade.subject}</div>
         {isPE && (
-          <div className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1 mt-1 bg-muted w-fit px-1.5 py-0.5 rounded">
-            <AlertCircle className="w-3 h-3"/> Không tính GPA
+          <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+            <AlertCircle strokeWidth={1.5} className="w-3.5 h-3.5"/> Không tính GPA
           </div>
         )}
         {!isPE && isRetakePrev && (
-          <div className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1 mt-1 bg-amber-500/10 border border-amber-500/20 w-fit px-1.5 py-0.5 rounded">
-            <AlertCircle className="w-3 h-3"/> Thi lại - Không tính GPA
+          <div className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1 mt-0.5">
+            <AlertCircle strokeWidth={1.5} className="w-3.5 h-3.5"/> Thi lại - Không tính GPA
           </div>
         )}
       </TableCell>
-      <TableCell className="text-center font-mono font-medium">{grade.credits}</TableCell>
+      <TableCell className="text-center font-mono">{grade.credits}</TableCell>
       <TableCell>
         <EditableCell value={grade.tp1} onChange={(v) => onUpdate(grade.stt, 'tp1', v)} />
       </TableCell>
@@ -109,24 +109,24 @@ export const GradeRow = memo(({ grade, allGrades = [], gpaScale, onUpdate, onDel
       <TableCell>
         <EditableCell value={grade.exam} onChange={(v) => onUpdate(grade.stt, 'exam', v)} />
       </TableCell>
-      <TableCell className="font-bold">
+      <TableCell className="font-medium">
         <EditableCell 
           value={grade.course} 
           onChange={(v) => onUpdate(grade.stt, 'course', v)} 
-          className="bg-primary/5 text-primary rounded"
+          className="bg-muted/50 text-foreground rounded-md"
         />
       </TableCell>
-      <TableCell className="text-center font-bold text-primary font-mono text-base">
+      <TableCell className="text-center font-semibold text-primary font-mono text-sm">
         {grade.letter}
       </TableCell>
       <TableCell className="text-right w-12">
         <Button 
           variant="ghost" 
           size="icon"
-          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-all focus:opacity-100"
+          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity duration-150 focus:opacity-100"
           onClick={() => onDelete(grade.stt)}
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 strokeWidth={1.5} className="w-4 h-4" />
         </Button>
       </TableCell>
     </TableRow>

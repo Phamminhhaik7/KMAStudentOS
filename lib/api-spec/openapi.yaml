@@ -64,6 +64,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GradesResponse"
+  /auth/microsoft-url:
+    get:
+      operationId: getMicrosoftAuthUrl
+      tags: [auth]
+      summary: Get Microsoft OAuth authorize URL bound to a fresh KTDBCL Joomla session
+      description: >-
+        Fetches the KTDBCL login page to obtain a fresh Joomla session cookie
+        and Akeeba SocialLogin CSRF state, then returns the Microsoft OAuth
+        authorize URL with response_mode=fragment.
+      responses:
+        "200":
+          description: Authorize URL generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MicrosoftAuthUrlResponse"
+        "502":
+          description: Failed to reach KTDBCL portal
+  /auth/ktdbcl-login:
+    post:
+      operationId: loginKtdbcl
+      tags: [auth]
+      summary: Login directly to KTDBCL portal with student credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QldtLoginRequest"
+      responses:
+        "200":
+          description: Logged in successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QldtLoginResponse"
+        "401":
+          description: Invalid username or password
+        "500":
+          description: Internal server error
   /auth/microsoft-exchange:
     post:
       operationId: exchangeMicrosoftCode
@@ -257,6 +297,16 @@ components:
         - subjects
         - gpaScale
         - userInfo
+    MicrosoftAuthUrlResponse:
+      type: object
+      properties:
+        authUrl:
+          type: string
+        state:
+          type: string
+      required:
+        - authUrl
+        - state
     MicrosoftExchangeRequest:
       type: object
       properties:

@@ -85,7 +85,8 @@
   --input: 220 13% 89%;
   --ring: 346 84% 48%;
 
-  --radius: 0.875rem;                 /* 14px modern card radius */
+  --radius: 0.75rem;                 /* 12px card radius */
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
@@ -129,28 +130,10 @@
     color: hsl(var(--foreground));
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    @apply selection:bg-primary/20 selection:text-primary min-h-[100dvh];
+    @apply selection:bg-primary/20 selection:text-primary min-h-dvh;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-}
-
-/* Custom Precision Glass & Micro Accents */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.dark .glass-panel {
-  background: rgba(19, 21, 26, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.crimson-glow {
-  box-shadow: 0 8px 24px -6px rgba(225, 29, 72, 0.22);
-}
-
-.dark .crimson-glow {
-  box-shadow: 0 8px 28px -6px rgba(244, 63, 94, 0.3);
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
 }

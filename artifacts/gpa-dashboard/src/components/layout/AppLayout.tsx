@@ -71,14 +71,14 @@ export function AppLayout({ children }: AppLayoutProps) {
         const gpaRes = await refetchGpa();
         if (gpaRes.data?.isLive && gpaRes.data.grades.length > 0) {
           toast({
-            title: 'Đồng bộ điểm thi Khảo thí thành công! 🎉',
+            title: 'Đồng bộ điểm thi thành công',
             description: `Đã cập nhật bảng điểm mới nhất (${gpaRes.data.grades.length} môn học).`,
           });
         } else {
           toast({
             variant: 'destructive',
             title: 'Phiên đăng nhập Khảo thí đã hết hạn',
-            description: 'Vui lòng đăng nhập hoặc cập nhật Cookie để đồng bộ bảng điểm mới.',
+            description: 'Vui lòng đăng nhập hoặc cập nhật Cookie để đồng bộ bảng điểm.',
           });
           setGpaAuthOpen(true);
         }
@@ -90,16 +90,16 @@ export function AppLayout({ children }: AppLayoutProps) {
         const timetableRes = await syncTimetable();
         if (timetableRes.success) {
           toast({
-            title: 'Đồng bộ thời khóa biểu thành công! 🎉',
+            title: 'Đồng bộ thời khóa biểu thành công',
             description: timetableRes.reauthenticated
-              ? 'Đã tự động đăng nhập lại bằng tài khoản đã lưu và cập nhật lịch học mới nhất.'
-              : 'Thời khóa biểu của bạn đã được cập nhật mới nhất từ Cổng QLĐT.',
+              ? 'Đã tự động đăng nhập lại và cập nhật lịch học.'
+              : 'Thời khóa biểu đã được cập nhật từ Cổng QLĐT.',
           });
         } else if (timetableRes.requireLogin) {
           toast({
             variant: 'destructive',
             title: 'Phiên đăng nhập QLĐT đã hết hạn',
-            description: timetableRes.error || 'Tài khoản hoặc mật khẩu đã lưu không chính xác. Vui lòng đăng nhập lại.',
+            description: timetableRes.error || 'Vui lòng đăng nhập lại tài khoản QLĐT.',
           });
           setQldtAuthOpen(true);
         } else {
@@ -119,24 +119,24 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       if (timetableRes.success && gpaRes.data?.isLive) {
         toast({
-          title: 'Đồng bộ toàn bộ thành công! 🎉',
-          description: 'Thời khóa biểu và bảng điểm KMA đã được làm mới.',
+          title: 'Đồng bộ dữ liệu thành công',
+          description: 'Thời khóa biểu và bảng điểm đã được làm mới.',
         });
       } else if (timetableRes.success) {
         toast({
-          title: 'Đồng bộ lịch học thành công! 🎉',
+          title: 'Đồng bộ lịch học thành công',
           description: 'Lịch học đã được cập nhật. Cổng Khảo thí chưa kết nối.',
         });
       } else if (gpaRes.data?.isLive) {
         toast({
-          title: 'Đồng bộ điểm thi thành công! 🎉',
+          title: 'Đồng bộ điểm thi thành công',
           description: 'Bảng điểm đã được cập nhật. Cổng QLĐT chưa kết nối.',
         });
       } else {
         toast({
           variant: 'destructive',
           title: 'Phiên đăng nhập hết hạn',
-          description: 'Vui lòng đăng nhập lại để cập nhật dữ liệu trực tuyến.',
+          description: 'Vui lòng đăng nhập lại để cập nhật dữ liệu.',
         });
         if (timetableRes.requireLogin) {
           setQldtAuthOpen(true);
@@ -184,7 +184,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           onOpenQuickAdd={() => setQuickAddOpen(true)}
         />
 
-        <main className="flex-1 p-3 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

@@ -53,6 +53,7 @@ const CODE_TO_NAME: Record<string, string> = {
   HMCBLH1: "Vật lý đại cương 1",
   ATLLLM4: "Khoa học quản lý (môn thay thế)",
   ATLLDL2: "Kỹ năng mềm",
+  "LLDL2.1": "Pháp luật đại cương",
   ATLLLM6: "Pháp luật Việt Nam đại cương",
   ATLLLM3: "Tâm lý học đại cương (môn thay thế)",
   LLLM4: "Văn hóa Việt Nam",

@@ -12,10 +12,8 @@ import { useLocation } from 'wouter';
 import {
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   User,
   Clock,
-  GraduationCap,
   CalendarDays,
   Loader2,
   School,
@@ -24,7 +22,6 @@ import {
   List,
   Calendar as CalendarIcon,
   MapPin,
-  BookOpen,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -82,6 +79,8 @@ export function SchedulePage() {
     timetable,
     isLoading,
     hasCookie,
+    selectedSemester,
+    setSelectedSemester,
     login,
     saveCookieDirectly,
     logout,
@@ -98,16 +97,16 @@ export function SchedulePage() {
       const res = await syncTimetable();
       if (res.success) {
         toast({
-          title: 'Đồng bộ thời khóa biểu thành công! 🎉',
+          title: 'Đồng bộ thời khóa biểu thành công',
           description: res.reauthenticated
-            ? 'Đã tự động đăng nhập lại bằng tài khoản đã lưu và cập nhật lịch học mới nhất.'
-            : 'Thời khóa biểu của bạn đã được cập nhật mới nhất từ Cổng QLĐT.',
+            ? 'Đã tự động đăng nhập lại và cập nhật lịch học.'
+            : 'Thời khóa biểu đã được cập nhật từ Cổng QLĐT.',
         });
       } else if (res.requireLogin) {
         toast({
           variant: 'destructive',
           title: 'Phiên đăng nhập QLĐT đã hết hạn',
-          description: res.error || 'Tài khoản hoặc mật khẩu đã lưu không chính xác. Vui lòng đăng nhập lại.',
+          description: res.error || 'Vui lòng đăng nhập lại tài khoản QLĐT.',
         });
         setLoginDialogOpen(true);
       } else {
@@ -306,29 +305,51 @@ export function SchedulePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-5 rounded-xl border border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <CalendarIcon className="w-6 h-6 text-brand" />
-            Lịch Học & Thời Khóa Biểu
+          <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
+            <CalendarIcon strokeWidth={1.5} className="w-5 h-5 text-muted-foreground" />
+            Lịch học & thời khóa biểu
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Thời khóa biểu các học phần đăng ký tại Cổng Đào tạo QLĐT ACTVN
+            Thời khóa biểu các học phần từ Cổng QLĐT ACTVN
           </p>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
+          {timetable?.semesters && timetable.semesters.length > 0 && (
+            <select
+              id="schedule-semester-select"
+              name="semester"
+              aria-label="Chọn học kỳ"
+              value={
+                selectedSemester ||
+                timetable.semesters.find((s) => s.selected)?.id ||
+                timetable.semesters[0]?.id ||
+                ''
+              }
+              onChange={(e) => setSelectedSemester(e.target.value)}
+              className="h-9 px-3 text-xs font-medium rounded-lg border border-border bg-card text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
+            >
+              {timetable.semesters.map((sem) => (
+                <option key={sem.id} value={sem.id}>
+                  Học kỳ {sem.name.replace(/_/g, ' · ')}
+                </option>
+              ))}
+            </select>
+          )}
+
           <Button
             variant="outline"
             size="sm"
             onClick={handleSyncSchedule}
             disabled={isSyncing}
-            className="h-8.5 text-xs font-bold rounded-xl border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
+            className="h-9 text-xs font-medium rounded-lg border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
           >
             {isSyncing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              <Loader2 strokeWidth={1.5} className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
             ) : (
-              <RefreshCw className="w-3.5 h-3.5 text-primary" />
+              <RefreshCw strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
             )}
             <span>Cập nhật lịch</span>
           </Button>
@@ -337,30 +358,28 @@ export function SchedulePage() {
             variant="outline"
             size="sm"
             onClick={() => setLoginDialogOpen(true)}
-            className="h-8.5 text-xs font-bold rounded-xl border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
+            className="h-9 text-xs font-medium rounded-lg border-border hover:bg-muted/60 gap-1.5 cursor-pointer"
           >
-            <School className="w-3.5 h-3.5 text-primary" />
-            <span>Đăng nhập Cổng QLĐT</span>
+            <School strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground" />
+            <span>Đăng nhập QLĐT</span>
           </Button>
         </div>
       </div>
-        {/* Banner: Hôm nay ngày bao nhiêu & Hôm nay học ở đâu (Loket Compact & High Impact) */}
-        <Card className="border-border bg-card shadow-xs overflow-hidden rounded-2xl">
-          <CardContent className="p-3.5 sm:p-5">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5">
+        {/* Today Banner */}
+        <Card className="border-border bg-card overflow-hidden rounded-xl shadow-none">
+          <CardContent className="p-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1 shrink-0">
                 <div className="flex items-center gap-2">
-                  <Badge className="bg-primary text-primary-foreground font-black px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-md">
-                    Hôm nay
-                  </Badge>
+                  <span className="text-xs font-medium text-primary">Hôm nay</span>
                   <span className="text-xs font-mono text-muted-foreground">{formattedRealtimeString}</span>
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5 pt-0.5">
-                  <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span className="font-semibold text-foreground">
+                  <Clock strokeWidth={1.5} className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  <span className="font-medium text-foreground">
                     {todayEvents.length > 0
-                      ? `Bạn có ${todayEvents.length} buổi học trên giảng đường hôm nay`
-                      : 'Hôm nay không có tiết học trên giảng đường'}
+                      ? `Có ${todayEvents.length} buổi học hôm nay`
+                      : 'Không có tiết học hôm nay'}
                   </span>
                 </p>
               </div>
@@ -368,32 +387,33 @@ export function SchedulePage() {
               <div className="flex-1 lg:max-w-xl">
                 {hasCourses ? (
                   todayEvents.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {todayEvents.map((ev) => {
                         const pal = courseColorMap.get(ev.course.courseCode || ev.course.stt) || EVENT_PALETTES[0];
                         return (
                           <div
                             key={ev.id}
                             onClick={() => setSelectedEventDetail(ev)}
-                            className={`p-2.5 sm:p-3 rounded-xl border ${pal.border} ${pal.bg} cursor-pointer hover:shadow-sm active:scale-[0.99] transition-all flex flex-col justify-between`}
+                            className={`p-3 rounded-lg border ${pal.border} ${pal.bg} cursor-pointer transition-colors duration-150 flex flex-col justify-between`}
                           >
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <Badge className="bg-primary text-primary-foreground font-bold text-[11px] px-2 py-0 shadow-2xs">
-                                🏢 {ev.room}
-                              </Badge>
-                              <span className="font-mono text-[11px] font-bold text-foreground">
+                              <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-primary">
+                                <MapPin strokeWidth={1.5} className="w-3 h-3" />
+                                {ev.room}
+                              </span>
+                              <span className="font-mono text-xs text-foreground">
                                 {ev.startTime} ({ev.periodLabel})
                               </span>
                             </div>
-                            <p className="font-bold text-xs text-foreground leading-snug line-clamp-1">
+                            <p className="font-medium text-xs text-foreground leading-snug line-clamp-1">
                               {ev.course.subjectName}
                             </p>
-                            <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-1">
-                              <span className="truncate flex items-center gap-1 font-medium">
-                                <User className="w-3 h-3 text-primary shrink-0" />
+                            <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+                              <span className="truncate flex items-center gap-1">
+                                <User strokeWidth={1.5} className="w-3 h-3 shrink-0" />
                                 <span className="truncate">{ev.lecturer}</span>
                               </span>
-                              <span className="font-bold text-foreground font-mono shrink-0">
+                              <span className="font-mono shrink-0">
                                 {ev.course.credits} TC
                               </span>
                             </div>
@@ -402,34 +422,32 @@ export function SchedulePage() {
                       })}
                     </div>
                   ) : (
-                    <div className="p-2.5 sm:p-3 rounded-xl bg-muted/40 border border-border/80 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center font-bold shrink-0">
-                        <CheckCircle2 className="w-4 h-4" />
-                      </div>
+                    <div className="p-3 rounded-lg bg-muted/40 border border-border flex items-center gap-3">
+                      <CheckCircle2 strokeWidth={1.5} className="w-4 h-4 text-muted-foreground shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-bold text-xs text-foreground">
-                          Nghỉ học hôm nay
+                        <p className="font-medium text-xs text-foreground">
+                          Trống lịch hôm nay
                         </p>
-                        <p className="text-[11px] text-muted-foreground truncate">
-                          Chúc bạn một ngày tự học và nghỉ ngơi hiệu quả!
+                        <p className="text-xs text-muted-foreground truncate">
+                          Không có học phần nào diễn ra trong ngày
                         </p>
                       </div>
                     </div>
                   )
                 ) : (
-                  <div className="p-2.5 sm:p-3 rounded-xl bg-muted/30 border border-dashed border-border flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-lg bg-muted/30 border border-dashed border-border flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <School className="w-4 h-4 text-primary shrink-0" />
-                      <p className="text-[11px] sm:text-xs text-muted-foreground">
-                        Đăng nhập QLĐT để tải thời khóa biểu thực tế.
+                      <School strokeWidth={1.5} className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <p className="text-xs text-muted-foreground">
+                        Đăng nhập QLĐT để tải thời khóa biểu thực tế
                       </p>
                     </div>
                     <Button
                       onClick={() => setLoginDialogOpen(true)}
                       size="sm"
-                      className="font-bold text-xs h-7.5 px-3 gap-1 shadow-2xs bg-primary text-primary-foreground rounded-lg"
+                      className="font-medium text-xs h-8 px-3 gap-1.5 bg-primary text-primary-foreground rounded-lg"
                     >
-                      <LogIn className="w-3 h-3" />
+                      <LogIn strokeWidth={1.5} className="w-3.5 h-3.5" />
                       Đăng nhập
                     </Button>
                   </div>
@@ -439,29 +457,28 @@ export function SchedulePage() {
           </CardContent>
         </Card>
 
-        {/* Toolbar: Navigation, Title & Views (Full Width & Zero Cut-off) */}
-        <div className="bg-card rounded-2xl border border-border shadow-xs p-3.5 sm:p-4 space-y-3">
-          {/* Row 1: Nav buttons + Month Title + GPA Sync */}
+        {/* Toolbar */}
+        <div className="bg-card rounded-xl border border-border p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <div className="flex items-center bg-muted/70 p-0.5 rounded-xl border border-border/80">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-muted p-0.5 rounded-lg border border-border">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handlePrev}
-                  className="h-8 w-8 p-0 rounded-lg"
+                  className="h-8 w-8 p-0 rounded-md"
                   title="Trước"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft strokeWidth={1.5} className="w-4 h-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleNext}
-                  className="h-8 w-8 p-0 rounded-lg"
+                  className="h-8 w-8 p-0 rounded-md"
                   title="Sau"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight strokeWidth={1.5} className="w-4 h-4" />
                 </Button>
               </div>
 
@@ -469,57 +486,55 @@ export function SchedulePage() {
                 variant="outline"
                 size="sm"
                 onClick={handleToday}
-                className="h-8 px-2.5 text-xs font-bold rounded-xl border-border hover:bg-muted"
+                className="h-8 px-3 text-xs font-medium rounded-lg border-border hover:bg-muted"
               >
                 Hôm nay
               </Button>
             </div>
 
-            {/* Title */}
-            <h2 className="text-sm sm:text-lg font-black tracking-tight text-foreground text-center truncate">
+            <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground text-center truncate">
               {calendarTitleText}
             </h2>
           </div>
 
-          {/* Row 2: Responsive Segmented Control for Views */}
           <div className="flex items-center gap-2">
-            <div className="grid grid-cols-3 w-full bg-muted/80 p-1 rounded-xl border border-border/70 text-xs font-extrabold">
+            <div className="grid grid-cols-3 w-full bg-muted p-1 rounded-lg border border-border text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setCalendarView('month')}
-                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
                   calendarView === 'month'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <CalendarIcon className="w-3.5 h-3.5" />
+                <CalendarIcon strokeWidth={1.5} className="w-3.5 h-3.5" />
                 <span>Tháng</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setCalendarView('week')}
-                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
                   calendarView === 'week'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <CalendarDays className="w-3.5 h-3.5" />
+                <CalendarDays strokeWidth={1.5} className="w-3.5 h-3.5" />
                 <span>Tuần</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setCalendarView('agenda')}
-                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md transition-colors duration-150 cursor-pointer ${
                   calendarView === 'agenda'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                <List className="w-3.5 h-3.5" />
+                <List strokeWidth={1.5} className="w-3.5 h-3.5" />
                 <span>Lịch biểu</span>
               </button>
             </div>
@@ -528,30 +543,30 @@ export function SchedulePage() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="py-20 text-center flex flex-col items-center justify-center bg-card rounded-2xl border border-border">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mb-2.5" />
-            <p className="text-sm font-bold text-foreground">Đang tải lịch học...</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Đang đồng bộ dữ liệu với Cổng QLĐT</p>
+          <div className="py-16 text-center flex flex-col items-center justify-center bg-card rounded-xl border border-border">
+            <Loader2 strokeWidth={1.5} className="w-6 h-6 animate-spin text-muted-foreground mb-2" />
+            <p className="text-sm font-medium text-foreground">Đang tải lịch học</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Đang đồng bộ dữ liệu từ Cổng QLĐT</p>
           </div>
         )}
 
         {/* Empty State */}
         {!isLoading && !hasCourses && (
-          <div className="text-center py-16 bg-card border border-dashed border-border rounded-2xl p-6 shadow-xs">
-            <div className="w-12 h-12 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-3 text-primary">
-              <CalendarDays className="w-6 h-6" />
+          <div className="text-center py-16 bg-card border border-dashed border-border rounded-xl p-6">
+            <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center mx-auto mb-3 text-muted-foreground">
+              <CalendarDays strokeWidth={1.5} className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-foreground">Chưa có dữ liệu Thời khóa biểu</h3>
+            <h3 className="text-sm font-semibold text-foreground">Chưa có dữ liệu thời khóa biểu</h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 leading-relaxed">
-              Đăng nhập tài khoản QLĐT ACTVN để tải thời khóa biểu, phòng học và giảng viên trực tiếp.
+              Đăng nhập tài khoản QLĐT ACTVN để tải thời khóa biểu, phòng học và giảng viên
             </p>
             <Button
               onClick={() => setLoginDialogOpen(true)}
               size="sm"
-              className="mt-4 font-bold text-xs h-8.5 px-4 gap-1.5 shadow-xs bg-primary text-primary-foreground rounded-xl"
+              className="mt-4 font-medium text-xs h-9 px-4 gap-1.5 bg-primary text-primary-foreground rounded-lg"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              Đăng nhập Cổng QLĐT
+              <LogIn strokeWidth={1.5} className="w-3.5 h-3.5" />
+              Đăng nhập QLĐT
             </Button>
           </div>
         )}
@@ -587,13 +602,13 @@ export function SchedulePage() {
                       key={idx}
                       type="button"
                       onClick={() => setSelectedDate(dateObj)}
-                      className={`h-11 sm:h-12 rounded-xl flex flex-col items-center justify-center relative transition-all cursor-pointer ${
+                      className={`h-11 sm:h-12 rounded-lg flex flex-col items-center justify-center relative transition-colors duration-150 cursor-pointer ${
                         isSelected
-                          ? 'bg-primary text-primary-foreground font-black shadow-xs'
+                          ? 'bg-primary text-primary-foreground font-semibold'
                           : isToday
-                          ? 'bg-primary/10 text-primary font-extrabold ring-1 ring-primary/40'
+                          ? 'bg-muted text-primary font-medium ring-1 ring-primary/40'
                           : hasEvents
-                          ? 'bg-muted/70 text-foreground font-bold hover:bg-muted'
+                          ? 'bg-muted/70 text-foreground font-medium hover:bg-muted'
                           : isCurrentMonth
                           ? 'text-foreground/90 hover:bg-muted/40'
                           : 'text-muted-foreground/40'
@@ -629,7 +644,7 @@ export function SchedulePage() {
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full bg-primary" />
-                  <h3 className="font-extrabold text-xs text-foreground tracking-tight">
+                  <h3 className="font-semibold text-xs text-foreground">
                     {formattedSelectedDateString}
                   </h3>
                 </div>
@@ -649,20 +664,21 @@ export function SchedulePage() {
                       <Card
                         key={ev.id}
                         onClick={() => setSelectedEventDetail(ev)}
-                        className={`border ${pal.border} ${pal.bg} rounded-2xl shadow-2xs cursor-pointer hover:shadow-sm active:scale-[0.99] transition-all`}
+                        className={`border ${pal.border} ${pal.bg} rounded-xl shadow-none cursor-pointer transition-colors duration-150`}
                       >
                         <CardContent className="p-3.5 space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <Badge className="bg-primary text-primary-foreground font-black text-xs px-2.5 py-0.5 shadow-2xs">
-                              🏢 {ev.room}
-                            </Badge>
-                            <span className="font-mono text-xs font-bold text-foreground">
+                            <span className="inline-flex items-center gap-1 text-xs font-mono font-medium text-primary">
+                              <MapPin strokeWidth={1.5} className="w-3.5 h-3.5" />
+                              {ev.room}
+                            </span>
+                            <span className="font-mono text-xs text-foreground">
                               {ev.startTime} - {ev.endTime} ({ev.periodLabel})
                             </span>
                           </div>
 
                           <div>
-                            <h4 className="font-extrabold text-sm text-foreground leading-snug">
+                            <h4 className="font-medium text-sm text-foreground leading-snug">
                               {ev.course.subjectName}
                             </h4>
                             <p className="text-[11px] text-muted-foreground font-mono mt-0.5">{ev.course.className}</p>
@@ -744,7 +760,7 @@ export function SchedulePage() {
                                   {dateObj.getDate()}
                                 </span>
                                 {isToday && (
-                                  <span className="text-[9px] font-black text-primary uppercase">Hôm nay</span>
+                                  <span className="text-[10px] font-medium text-primary">Hôm nay</span>
                                 )}
                               </div>
 
@@ -803,11 +819,11 @@ export function SchedulePage() {
                     key={idx}
                     type="button"
                     onClick={() => setSelectedDate(dObj)}
-                    className={`py-2 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+                    className={`py-2 rounded-lg flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
                       isSelected
-                        ? 'bg-primary text-primary-foreground font-black shadow-xs'
+                        ? 'bg-primary text-primary-foreground font-semibold'
                         : isToday
-                        ? 'bg-primary/10 text-primary font-bold ring-1 ring-primary/40'
+                        ? 'bg-muted text-primary font-medium ring-1 ring-primary/40'
                         : 'text-foreground hover:bg-muted/50'
                     }`}
                   >
@@ -824,7 +840,7 @@ export function SchedulePage() {
             {/* Mobile Selected Day Classes for Week View */}
             <div className="md:hidden space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <h3 className="font-extrabold text-xs text-foreground">
+                <h3 className="font-semibold text-xs text-foreground">
                   {formattedSelectedDateString}
                 </h3>
                 <Badge variant="outline" className="text-[10px] font-mono font-bold">
@@ -839,18 +855,19 @@ export function SchedulePage() {
                     <Card
                       key={ev.id}
                       onClick={() => setSelectedEventDetail(ev)}
-                      className={`border ${pal.border} ${pal.bg} rounded-2xl shadow-2xs cursor-pointer hover:shadow-sm active:scale-[0.99] transition-all`}
+                      className={`border ${pal.border} ${pal.bg} rounded-xl shadow-none cursor-pointer transition-colors duration-150`}
                     >
                       <CardContent className="p-3.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <Badge className="bg-primary text-primary-foreground font-black text-xs px-2.5 py-0.5">
-                            🏢 {ev.room}
-                          </Badge>
-                          <span className="font-mono text-xs font-bold text-foreground">
+                          <span className="inline-flex items-center gap-1 text-xs font-mono font-medium text-primary">
+                            <MapPin strokeWidth={1.5} className="w-3.5 h-3.5" />
+                            {ev.room}
+                          </span>
+                          <span className="font-mono text-xs text-foreground">
                             {ev.startTime} ({ev.periodLabel})
                           </span>
                         </div>
-                        <h4 className="font-extrabold text-sm text-foreground leading-snug">
+                        <h4 className="font-medium text-sm text-foreground leading-snug">
                           {ev.course.subjectName}
                         </h4>
                         <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/40 font-medium">
@@ -874,12 +891,12 @@ export function SchedulePage() {
             </div>
 
             {/* Desktop Week Grid Table */}
-            <div className="hidden md:block bg-card rounded-2xl border border-border shadow-xs overflow-hidden">
+            <div className="hidden md:block bg-card rounded-xl border border-border overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[750px] border-collapse text-left">
                   <thead>
-                    <tr className="bg-muted/60 border-b border-border text-xs text-muted-foreground font-bold">
-                      <th className="p-3 w-24 text-center border-r border-border font-mono uppercase text-[11px]">
+                    <tr className="bg-muted/60 border-b border-border text-xs text-muted-foreground font-medium">
+                      <th className="p-3 w-24 text-center border-r border-border font-mono text-xs">
                         Ca / Tiết
                       </th>
                       {weekDaysList.map((dObj, idx) => {
@@ -891,22 +908,18 @@ export function SchedulePage() {
                         return (
                           <th
                             key={idx}
-                            className={`p-3 text-center border-r last:border-r-0 border-border ${
-                              isToday
-                                ? 'bg-primary text-primary-foreground font-black'
-                                : 'text-foreground'
+                            className={`relative p-3 text-center border-r last:border-r-0 border-border ${
+                              isToday ? 'bg-muted text-foreground font-semibold' : 'text-foreground'
                             }`}
                           >
+                            {isToday && (
+                              <span aria-hidden="true" className="absolute top-0 left-0 right-0 h-0.5 bg-primary" />
+                            )}
                             <div className="flex flex-col items-center gap-0.5">
-                              <span className="font-bold text-xs sm:text-sm">{dayName}</span>
-                              <span className={`text-[11px] font-mono ${isToday ? 'text-primary-foreground/90 font-bold' : 'text-muted-foreground'}`}>
+                              <span className="font-medium text-xs sm:text-sm">{dayName}</span>
+                              <span className={`text-xs font-mono ${isToday ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
                                 {dateDisplay}
                               </span>
-                              {isToday && (
-                                <Badge className="bg-white text-primary font-black text-[9px] px-1.5 py-0 mt-0.5 border-none">
-                                  HÔM NAY
-                                </Badge>
-                              )}
                             </div>
                           </th>
                         );
@@ -915,13 +928,13 @@ export function SchedulePage() {
                   </thead>
                   <tbody className="divide-y divide-border text-xs">
                     {PERIOD_SLOTS.map((slot) => (
-                      <tr key={slot.id} className="hover:bg-muted/10 transition-colors">
+                      <tr key={slot.id} className="hover:bg-muted/10 transition-colors duration-150">
                         <td className="p-3 border-r border-border bg-muted/20 text-center align-top">
-                          <p className="font-bold text-foreground text-xs">{slot.label}</p>
-                          <p className="font-mono text-[10px] text-muted-foreground mt-0.5">{slot.time}</p>
-                          <Badge variant="outline" className="mt-1 text-[9px] px-1.5 py-0 rounded-md">
+                          <p className="font-medium text-foreground text-xs">{slot.label}</p>
+                          <p className="font-mono text-[11px] text-muted-foreground mt-0.5">{slot.time}</p>
+                          <span className="inline-block mt-1 text-[11px] text-muted-foreground">
                             {slot.session}
-                          </Badge>
+                          </span>
                         </td>
 
                         {weekDaysList.map((dObj, dIdx) => {
@@ -934,7 +947,7 @@ export function SchedulePage() {
                             <td
                               key={dIdx}
                               className={`p-2 border-r last:border-r-0 border-border align-top min-w-[120px] h-28 ${
-                                isToday ? 'bg-primary/5 border-x-2 border-primary/30' : ''
+                                isToday ? 'bg-muted/30' : ''
                               }`}
                             >
                               {matchingEvs.length > 0 ? (
@@ -946,21 +959,22 @@ export function SchedulePage() {
                                       <div
                                         key={ev.id}
                                         onClick={() => setSelectedEventDetail(ev)}
-                                        className={`p-2 rounded-xl border cursor-pointer hover:shadow-sm active:scale-[0.99] transition-all ${pal.bg} ${pal.border} ${pal.text}`}
+                                        className={`p-2 rounded-lg border cursor-pointer transition-colors duration-150 ${pal.bg} ${pal.border} ${pal.text}`}
                                       >
                                         <div className="flex items-center justify-between gap-1 mb-1">
-                                          <Badge className="bg-primary text-primary-foreground font-black text-[10px] px-1.5 py-0 shadow-2xs">
-                                            🏢 {ev.room}
-                                          </Badge>
-                                          <span className="text-[10px] font-bold font-mono">
+                                          <span className="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-primary">
+                                            <MapPin strokeWidth={1.5} className="w-3 h-3" />
+                                            {ev.room}
+                                          </span>
+                                          <span className="text-[11px] font-mono">
                                             {ev.course.credits} TC
                                           </span>
                                         </div>
-                                        <p className="font-bold text-xs leading-snug line-clamp-2">
+                                        <p className="font-medium text-xs leading-snug line-clamp-2">
                                           {ev.course.subjectName}
                                         </p>
-                                        <p className="text-[10px] text-muted-foreground truncate mt-1 flex items-center gap-1 font-medium">
-                                          <User className="w-3 h-3 text-primary shrink-0" />
+                                        <p className="text-[11px] text-muted-foreground truncate mt-1 flex items-center gap-1">
+                                          <User strokeWidth={1.5} className="w-3 h-3 shrink-0" />
                                           <span className="truncate">{ev.lecturer}</span>
                                         </p>
                                       </div>
@@ -968,8 +982,8 @@ export function SchedulePage() {
                                   })}
                                 </div>
                               ) : (
-                                <div className="h-full w-full flex items-center justify-center opacity-15">
-                                  <span className="text-[11px] font-mono">—</span>
+                                <div className="h-full w-full flex items-center justify-center opacity-20">
+                                  <span className="text-xs font-mono">—</span>
                                 </div>
                               )}
                             </td>
@@ -1001,46 +1015,47 @@ export function SchedulePage() {
                     {/* Date Section Header */}
                     <div className="flex items-center gap-2.5">
                       <div
-                        className={`px-3 py-1 rounded-lg text-xs font-extrabold font-mono flex items-center gap-1.5 shadow-2xs ${
+                        className={`px-3 py-1 rounded-md text-xs font-medium font-mono flex items-center gap-1.5 ${
                           isToday
                             ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-foreground border border-border/80'
+                            : 'bg-muted text-foreground border border-border'
                         }`}
                       >
                         <span>{dayHeader}, {dNum}/{mNum}</span>
-                        {isToday && <span className="text-[9px] bg-white/20 px-1 rounded">HÔM NAY</span>}
+                        {isToday && <span className="text-[10px]">· Hôm nay</span>}
                       </div>
-                      <div className="h-[1px] flex-1 bg-border/80" />
-                      <span className="text-[11px] font-mono text-muted-foreground">{events.length} buổi học</span>
+                      <div className="h-px flex-1 bg-border" />
+                      <span className="text-xs font-mono text-muted-foreground">{events.length} buổi học</span>
                     </div>
 
                     {/* Class Cards for this day */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {events.map((ev) => {
                         const pal = courseColorMap.get(ev.course.courseCode || ev.course.stt) || EVENT_PALETTES[0];
                         return (
                           <Card
                             key={ev.id}
                             onClick={() => setSelectedEventDetail(ev)}
-                            className={`border ${pal.border} ${pal.bg} rounded-2xl shadow-2xs cursor-pointer hover:shadow-sm active:scale-[0.99] transition-all`}
+                            className={`border ${pal.border} ${pal.bg} rounded-xl shadow-none cursor-pointer transition-colors duration-150`}
                           >
-                            <CardContent className="p-3.5 space-y-2.5">
+                            <CardContent className="p-4 space-y-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                  <Badge className="bg-primary text-primary-foreground font-black text-xs px-2.5 py-0.5 shadow-2xs">
-                                    🏢 {ev.room}
-                                  </Badge>
-                                  <Badge variant="outline" className="text-[11px] font-mono font-bold bg-card">
-                                    {ev.course.courseCode}
-                                  </Badge>
+                                  <span className="inline-flex items-center gap-1 text-xs font-mono font-medium text-primary">
+                                    <MapPin strokeWidth={1.5} className="w-3.5 h-3.5" />
+                                    {ev.room}
+                                  </span>
+                                  <span className="text-xs font-mono text-muted-foreground">
+                                    · {ev.course.courseCode}
+                                  </span>
                                 </div>
-                                <span className="font-mono text-xs font-bold text-foreground">
+                                <span className="font-mono text-xs text-foreground">
                                   {ev.startTime} ({ev.periodLabel})
                                 </span>
                               </div>
 
                               <div>
-                                <h4 className="font-extrabold text-sm sm:text-base text-foreground leading-snug">
+                                <h4 className="font-medium text-sm text-foreground leading-snug">
                                   {ev.course.subjectName}
                                 </h4>
                                 <p className="text-xs text-muted-foreground font-mono mt-0.5">{ev.course.className}</p>
@@ -1087,11 +1102,12 @@ export function SchedulePage() {
                   <Badge variant="secondary" className="text-xs font-bold">
                     {selectedEventDetail.course.credits} Tín chỉ
                   </Badge>
-                  <Badge className="bg-primary text-primary-foreground font-bold text-xs">
-                    🏢 {selectedEventDetail.room}
-                  </Badge>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono font-medium text-primary">
+                    <MapPin strokeWidth={1.5} className="w-3.5 h-3.5" />
+                    {selectedEventDetail.room}
+                  </span>
                 </div>
-                <DialogTitle className="text-base sm:text-lg font-extrabold leading-snug">
+                <DialogTitle className="text-base font-semibold leading-snug">
                   {selectedEventDetail.course.subjectName}
                 </DialogTitle>
                 <DialogDescription className="font-mono text-xs text-muted-foreground">

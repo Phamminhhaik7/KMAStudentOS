@@ -83,26 +83,44 @@ export async function loginKtdbcl(username: string, password: string): Promise<K
     const getHtml = await getRes.text();
     const $get = cheerio.load(getHtml);
 
-    // Find CSRF token (32 hex characters with value="1")
-    let csrfToken = "";
-    $get("input[type=hidden]").each((_, el) => {
-      const name = $get(el).attr("name") || "";
-      const val = $get(el).attr("value") || "";
-      if (val === "1" && /^[a-f0-9]{32}$/i.test(name)) {
-        csrfToken = name;
-      }
-    });
-
-    const returnUrl = $get("input[name=return]").val() || "MTA0";
-
+    // Collect all hidden form inputs dynamically (CSRF token, return URL, etc.)
     const formData = new URLSearchParams();
+    $get("form#com-users-login__form input[type=hidden], form[action*='user.login'] input[type=hidden]").each(
+      (_, el) => {
+        const name = $get(el).attr("name");
+        const val = $get(el).attr("value") || "";
+        if (name) {
+          formData.set(name, val);
+        }
+      },
+    );
+
+    if (!formData.has("return")) {
+      const returnUrl = $get("input[name=return]").val() || "MTA0";
+      formData.set("return", String(returnUrl));
+    }
+
+    // Fallback CSRF token search (32 hex characters with value="1")
+    let hasCsrf = false;
+    for (const [key, val] of formData.entries()) {
+      if (val === "1" && /^[a-f0-9]{32}$/i.test(key)) {
+        hasCsrf = true;
+        break;
+      }
+    }
+    if (!hasCsrf) {
+      $get("input[type=hidden]").each((_, el) => {
+        const name = $get(el).attr("name") || "";
+        const val = $get(el).attr("value") || "";
+        if (val === "1" && /^[a-f0-9]{32}$/i.test(name)) {
+          formData.set(name, "1");
+        }
+      });
+    }
+
     formData.set("username", username.trim());
     formData.set("password", password);
-    formData.set("return", String(returnUrl));
     formData.set("remember", "yes");
-    if (csrfToken) {
-      formData.set(csrfToken, "1");
-    }
 
     // Step 2: POST credentials to Joomla login action
     const postRes = await fetchWithTimeout(KTDBCL_LOGIN_ACTION_URL, {
@@ -186,7 +204,10 @@ export async function loginKtdbcl(username: string, password: string): Promise<K
     if (studentInfoRes?.ok) {
       const infoHtml = await studentInfoRes.text();
       // If it says "Hãy đăng nhập để sử dụng Cổng HVSV", login was not successful
-      if (infoHtml.includes("Hãy đăng nhập để sử dụng Cổng HVSV")) {
+      if (
+        infoHtml.includes("Hãy đăng nhập để sử dụng Cổng HVSV") ||
+        (!infoHtml.includes("eqa-learner-portal") && !infoHtml.includes("Cổng HVSV"))
+      ) {
         return {
           success: false,
           errorMessage: "Đăng nhập không thành công. Vui lòng kiểm tra lại tài khoản và mật khẩu.",
@@ -199,6 +220,11 @@ export async function loginKtdbcl(username: string, password: string): Promise<K
         studentName = parsedUser.name || username;
         studentInfo = `${studentId} - ${studentName}`;
       }
+    } else {
+      return {
+        success: false,
+        errorMessage: "Không thể xác minh trạng thái đăng nhập với Cổng Khảo thí.",
+      };
     }
 
     return {

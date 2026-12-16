@@ -1,9 +1,13 @@
+import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
 import { parseTimetableHtml, type ParsedTimetable } from "./parse-timetable-html";
 import { SAMPLE_TIMETABLE_DATA } from "./sample-timetable";
 
-const QLDT_LOGIN_URL = "http://qldt.actvn.edu.vn/CMCSoft.IU.Web.info/login.aspx";
-const QLDT_TIMETABLE_URL = "http://qldt.actvn.edu.vn/CMCSoft.IU.Web.Info/Reports/Form/StudentTimeTable.aspx";
+const QLDT_ORIGIN = "https://qldt.actvn.edu.vn";
+const QLDT_LOGIN_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/Login.aspx`;
+const QLDT_HOME_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/Home.aspx`;
+const QLDT_TIMETABLE_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/Reports/Form/StudentTimeTable.aspx`;
+const QLDT_CURRICULUM_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/CourseByFieldTree.aspx`;
 const DEFAULT_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 const FETCH_TIMEOUT_MS = 10000;
@@ -48,6 +52,50 @@ async function fetchWithTimeout(
   }
 }
 
+async function fetchGetFollowCookies(
+  startUrl: string,
+  initialCookie: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<{ res: Response | null; cookie: string; finalUrl: string }> {
+  let currentUrl = startUrl;
+  let cookie = initialCookie;
+
+  for (let hop = 0; hop < 5; hop++) {
+    const headers: Record<string, string> = {
+      "User-Agent": DEFAULT_USER_AGENT,
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "vi,en-US;q=0.9,en;q=0.8",
+      ...extraHeaders,
+    };
+    if (cookie) headers.Cookie = cookie;
+
+    const res = await fetchWithTimeout(currentUrl, {
+      method: "GET",
+      headers,
+      redirect: "manual",
+    });
+
+    if (!res) {
+      return { res: null, cookie, finalUrl: currentUrl };
+    }
+
+    cookie = mergeCookies(cookie, res.headers.getSetCookie());
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) {
+        return { res, cookie, finalUrl: currentUrl };
+      }
+      currentUrl = new URL(location, currentUrl).toString();
+      continue;
+    }
+
+    return { res, cookie, finalUrl: currentUrl };
+  }
+
+  return { res: null, cookie, finalUrl: currentUrl };
+}
+
 export interface QldtLoginResult {
   success: boolean;
   cookie?: string;
@@ -59,14 +107,11 @@ export interface QldtLoginResult {
 
 export async function loginQldt(username: string, password: string): Promise<QldtLoginResult> {
   // Step 1: GET login page to obtain ViewState, EventValidation, and initial session cookie
-  const getRes = await fetchWithTimeout(QLDT_LOGIN_URL, {
-    method: "GET",
-    headers: {
-      "User-Agent": DEFAULT_USER_AGENT,
-      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "vi,en-US;q=0.9,en;q=0.8",
-    },
-  });
+  const {
+    res: getRes,
+    cookie: sessionCookie,
+    finalUrl: loginPageUrl,
+  } = await fetchGetFollowCookies(QLDT_LOGIN_URL, "");
 
   if (!getRes || !getRes.ok) {
     return {
@@ -75,17 +120,21 @@ export async function loginQldt(username: string, password: string): Promise<Qld
     };
   }
 
-  const initialSetCookies = getRes.headers.getSetCookie();
-  const sessionCookie = mergeCookies("", initialSetCookies);
   const getHtml = await getRes.text();
   const $get = cheerio.load(getHtml);
 
   // Collect all hidden & default form inputs dynamically to ensure no ASP.NET tokens are missed
   const formData = new URLSearchParams();
   $get("form input").each((_, el) => {
+    const type = ($get(el).attr("type") || "").toLowerCase();
     const name = $get(el).attr("name");
     const value = $get(el).attr("value") || "";
-    if (name && !["txtUserName", "txtPassword", "btnSubmit"].includes(name)) {
+    if (
+      name &&
+      type !== "submit" &&
+      type !== "button" &&
+      !["txtUserName", "txtPassword", "btnSubmit"].includes(name)
+    ) {
       formData.append(name, value);
     }
   });
@@ -95,27 +144,43 @@ export async function loginQldt(username: string, password: string): Promise<Qld
     $get("select[name='PageHeader1$drpNgonNgu'] option:selected").val() ||
     $get("select#PageHeader1_drpNgonNgu option:selected").val() ||
     $get("input[name='PageHeader1$hidLanguage']").val() ||
-    "4215c90de00e47088924a2ef3e0705a4";
+    "E43296C6F24C4410A894F46D57D2D3AB";
+
+  // Login.aspx hashes txtPassword client-side via CryptoJS.MD5(txt.value).toString() (Includes/md5.js)
+  // in txtPassword's onblur="md5(this);" and Enter keydown handler before ASP.NET postback.
+  const txtPasswordOnBlur = $get("#txtPassword").attr("onblur") || "";
+  const usesClientMd5 =
+    /md5\s*\(/i.test(txtPasswordOnBlur) || /CryptoJS\.MD5/i.test(getHtml);
+  const submittedPassword = usesClientMd5
+    ? createHash("md5").update(password, "utf8").digest("hex")
+    : password;
 
   formData.set("PageHeader1$drpNgonNgu", String(lang));
-  formData.set("PageHeader1$hidLanguage", String(lang));
+  if (formData.has("PageHeader1$hidLanguage")) {
+    formData.set("PageHeader1$hidLanguage", String(lang));
+  }
   formData.set("PageHeader1$hidisNotify", "0");
   formData.set("PageHeader1$hidValueNotify", ".");
   formData.set("txtUserName", username.trim());
-  formData.set("txtPassword", password);
+  formData.set("txtPassword", submittedPassword);
   formData.set("btnSubmit", "Đăng nhập");
   if (!formData.has("hidUserId")) formData.append("hidUserId", "");
   if (!formData.has("hidUserFullName")) formData.append("hidUserFullName", "");
   if (!formData.has("hidTrainingSystemId")) formData.append("hidTrainingSystemId", "");
 
-  const postRes = await fetchWithTimeout(QLDT_LOGIN_URL, {
+  const formAction = $get("form").attr("action");
+  const postTargetUrl = formAction
+    ? new URL(formAction, loginPageUrl).toString()
+    : loginPageUrl;
+
+  const postRes = await fetchWithTimeout(postTargetUrl, {
     method: "POST",
     headers: {
       "User-Agent": DEFAULT_USER_AGENT,
       "Content-Type": "application/x-www-form-urlencoded",
       Cookie: sessionCookie,
-      Origin: "http://qldt.actvn.edu.vn",
-      Referer: QLDT_LOGIN_URL,
+      Origin: QLDT_ORIGIN,
+      Referer: loginPageUrl,
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "vi,en-US;q=0.9,en;q=0.8",
     },
@@ -130,11 +195,24 @@ export async function loginQldt(username: string, password: string): Promise<Qld
     };
   }
 
-  const postSetCookies = postRes.headers.getSetCookie();
-  const finalCookie = mergeCookies(sessionCookie, postSetCookies);
+  let finalCookie = mergeCookies(sessionCookie, postRes.headers.getSetCookie());
+  let postHtml = await postRes.text();
+  const redirectLoc = postRes.headers.get("location");
+  const redirectTarget = redirectLoc
+    ? new URL(redirectLoc, postTargetUrl).toString()
+    : "";
 
-  // Check login success / error
-  const postHtml = await postRes.text();
+  // Follow redirect if present while preserving cookies
+  if (redirectTarget && postRes.status >= 300 && postRes.status < 400) {
+    const followed = await fetchGetFollowCookies(redirectTarget, finalCookie, {
+      Referer: postTargetUrl,
+    });
+    finalCookie = followed.cookie;
+    if (followed.res?.ok) {
+      postHtml = await followed.res.text();
+    }
+  }
+
   const $post = cheerio.load(postHtml);
 
   const errorText =
@@ -149,42 +227,37 @@ export async function loginQldt(username: string, password: string): Promise<Qld
     };
   }
 
-  // Check if SignIn cookie is present or redirect occurred
+  // Check if SignIn cookie is present or student name appeared on a non-login page
   const hasSignInCookie = finalCookie.includes("SignIn=");
   let studentFullName =
     $post("#PageHeader1_lblUserFullName").text().trim() ||
     $post("span[id*='lblUserFullName']").text().trim() ||
     "";
 
-  // If 302 redirect or has SignIn cookie but student name not on login page, fetch Home.aspx
-  if ((postRes.status === 302 || hasSignInCookie) && !studentFullName) {
-    try {
-      const homeRes = await fetchWithTimeout("http://qldt.actvn.edu.vn/CMCSoft.IU.Web.Info/Home.aspx", {
-        headers: {
-          "User-Agent": DEFAULT_USER_AGENT,
-          Cookie: finalCookie,
-          Referer: QLDT_LOGIN_URL,
-        },
-      });
-      if (homeRes?.ok) {
-        const homeHtml = await homeRes.text();
-        const $home = cheerio.load(homeHtml);
-        studentFullName =
-          $home("#PageHeader1_lblUserFullName").text().trim() ||
-          $home("span[id*='lblUserFullName']").text().trim();
-      }
-    } catch {
-      // Ignore home fetch error
+  if (hasSignInCookie && !studentFullName) {
+    const homeFollow = await fetchGetFollowCookies(QLDT_HOME_URL, finalCookie, {
+      Referer: loginPageUrl,
+    });
+    finalCookie = homeFollow.cookie;
+    if (homeFollow.res?.ok) {
+      const homeHtml = await homeFollow.res.text();
+      const $home = cheerio.load(homeHtml);
+      studentFullName =
+        $home("#PageHeader1_lblUserFullName").text().trim() ||
+        $home("span[id*='lblUserFullName']").text().trim();
     }
   }
 
-  if (hasSignInCookie || postRes.status === 302 || studentFullName) {
-    let studentId = username;
-    let studentName = studentFullName || username;
+  const stillOnLoginPage =
+    postHtml.includes("txtPassword") && postHtml.includes("txtUserName");
+
+  if (hasSignInCookie || (studentFullName && !stillOnLoginPage)) {
+    let studentId = username.trim().toUpperCase();
+    let studentName = studentFullName || username.trim();
     const parenMatch = studentFullName.match(/^(.*?)\s*\((.*?)\)$/);
     if (parenMatch) {
       studentName = parenMatch[1].trim();
-      studentId = parenMatch[2].trim();
+      studentId = parenMatch[2].trim().toUpperCase();
     }
 
     return {
@@ -203,7 +276,8 @@ export async function loginQldt(username: string, password: string): Promise<Qld
 }
 
 export const DEFAULT_SEMESTERS = [
-  { id: "45584e93d80340daa51ff2d2d83c59bd", name: "1_2026_2027", selected: true },
+  { id: "3adc3043d44d4387abe44bddc0adb54a", name: "2_2026_2027", selected: true },
+  { id: "45584e93d80340daa51ff2d2d83c59bd", name: "1_2026_2027", selected: false },
   { id: "40dfa224e67c40a1b07880473085873e", name: "3_2025_2026", selected: false },
   { id: "e2cfff3ec6ae4fae9e5383b250f8e3cb", name: "2_2025_2026", selected: false },
   { id: "c6e4c6b836db402d89ee0b79d4c2eb92", name: "1_2025_2026", selected: false },
@@ -216,9 +290,9 @@ export const EMPTY_TIMETABLE_DATA: ParsedTimetable = {
   studentId: "",
   studentName: "",
   studentMajor: "",
-  semesterName: "Học kỳ 1 Năm học 2026_2027 Đợt học 1",
+  semesterName: "Học kỳ 2 Năm học 2026_2027 Đợt học 1",
   semesterYear: "2026_2027",
-  semesterTerm: "1",
+  semesterTerm: "2",
   semesters: DEFAULT_SEMESTERS,
   totalCredits: 0,
   courses: [],
@@ -237,7 +311,7 @@ export async function fetchTimetableFromPortal(
     Cookie: cookie,
     Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "vi,en-US;q=0.9,en;q=0.8",
-    Referer: "http://qldt.actvn.edu.vn/CMCSoft.IU.Web.Info/Home.aspx",
+    Referer: QLDT_HOME_URL,
   };
 
   const getRes = await fetchWithTimeout(QLDT_TIMETABLE_URL, {
@@ -251,31 +325,46 @@ export async function fetchTimetableFromPortal(
 
   let html = await getRes.text();
 
+  // If redirected to login page, cookie is expired
+  if (html.includes("txtUserName") && html.includes("txtPassword")) {
+    return { isLive: false, data: EMPTY_TIMETABLE_DATA };
+  }
+
   // If user requested a specific semester and it's not the currently selected one
   if (semesterId) {
     const $get = cheerio.load(html);
     const currentSelected = $get("select#drpSemester option:selected").attr("value");
-    
-    if (currentSelected !== semesterId) {
-      const viewState = $get("input#__VIEWSTATE").val() || "";
-      const viewStateGenerator = $get("input#__VIEWSTATEGENERATOR").val() || "";
-      const eventValidation = $get("input#__EVENTVALIDATION").val() || "";
 
+    if (currentSelected !== semesterId) {
       const formData = new URLSearchParams();
-      formData.append("__EVENTTARGET", "drpSemester");
-      formData.append("__EVENTARGUMENT", "");
-      formData.append("__LASTFOCUS", "");
-      formData.append("__VIEWSTATE", String(viewState));
-      formData.append("__VIEWSTATEGENERATOR", String(viewStateGenerator));
-      formData.append("__EVENTVALIDATION", String(eventValidation));
-      formData.append("drpSemester", semesterId);
+      $get("form input").each((_, el) => {
+        const type = ($get(el).attr("type") || "").toLowerCase();
+        const name = $get(el).attr("name");
+        const val = $get(el).attr("value") || "";
+        if (name && type !== "submit" && type !== "button") {
+          formData.set(name, val);
+        }
+      });
+      $get("form select").each((_, el) => {
+        const name = $get(el).attr("name");
+        const selectedVal = $get(el).find("option:selected").attr("value");
+        if (name && selectedVal !== undefined) {
+          formData.set(name, selectedVal);
+        }
+      });
+
+      formData.set("__EVENTTARGET", "drpSemester");
+      formData.set("__EVENTARGUMENT", "");
+      formData.set("__LASTFOCUS", "");
+      formData.set("drpSemester", semesterId);
 
       const postRes = await fetchWithTimeout(QLDT_TIMETABLE_URL, {
         method: "POST",
         headers: {
           ...headers,
           "Content-Type": "application/x-www-form-urlencoded",
-          Origin: "http://qldt.actvn.edu.vn",
+          Origin: QLDT_ORIGIN,
+          Referer: QLDT_TIMETABLE_URL,
         },
         body: formData.toString(),
       });
@@ -286,13 +375,17 @@ export async function fetchTimetableFromPortal(
     }
   }
 
-  if (!html.includes("gridRegistered")) {
+  const isAuthenticatedPage =
+    html.includes("gridRegistered") ||
+    (html.includes("drpSemester") && !html.includes("txtPassword"));
+
+  if (!isAuthenticatedPage) {
     return { isLive: false, data: EMPTY_TIMETABLE_DATA };
   }
 
   try {
     const parsed = parseTimetableHtml(html);
-    if (parsed.courses.length > 0) {
+    if (parsed.courses.length > 0 || parsed.semesters.length > 0) {
       return { isLive: true, data: parsed };
     }
   } catch {
@@ -301,8 +394,6 @@ export async function fetchTimetableFromPortal(
 
   return { isLive: false, data: EMPTY_TIMETABLE_DATA };
 }
-
-const QLDT_CURRICULUM_URL = "http://qldt.actvn.edu.vn/CMCSoft.IU.Web.Info/CourseByFieldTree.aspx";
 
 export async function fetchCurriculumFromPortal(
   cookie: string | undefined
@@ -316,7 +407,7 @@ export async function fetchCurriculumFromPortal(
     Cookie: cookie,
     Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "vi,en-US;q=0.9,en;q=0.8",
-    Referer: "http://qldt.actvn.edu.vn/CMCSoft.IU.Web.Info/Home.aspx",
+    Referer: QLDT_HOME_URL,
   };
 
   const res = await fetchWithTimeout(QLDT_CURRICULUM_URL, {

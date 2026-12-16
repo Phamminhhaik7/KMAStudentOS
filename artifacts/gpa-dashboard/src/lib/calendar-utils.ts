@@ -65,21 +65,28 @@ export function resolveSpecificRoom(
   phase: number,
   dayOfWeek: number
 ): string {
-  const roomText = scheduleRoom || defaultRoom || 'Phòng học';
-  
+  const roomText = (scheduleRoom || defaultRoom || '').trim();
+  if (!roomText) return 'Chưa xếp phòng';
+
+  const stripCampusSuffix = (val: string) =>
+    val.replace(/TA1-\s*8T-HN/gi, '').replace(/\s+/g, ' ').trim();
+
+  const isPhaseOnlyPlaceholder = (val: string) =>
+    /^(\(\s*\d+(?:\s*,\s*\d+)*\s*\)\s*)+$/.test(val.trim());
+
   // Check if room text has day specific tags like [T4] or [T6]
   const dayTag = `[T${dayOfWeek}]`;
   if (roomText.includes(dayTag)) {
     const afterTag = roomText.split(dayTag)[1] || '';
-    const clean = afterTag.split('[')[0].replace(/TA1-\s*8T-HN/gi, '').trim();
-    if (clean) return clean;
+    const clean = stripCampusSuffix(afterTag.split('[')[0]);
+    if (clean && !isPhaseOnlyPlaceholder(clean)) return clean;
   }
 
   // Check if room text has phase specific tags like (1,3,5) 302-TA1 (2) 504-TA1
-  const phaseRegex = new RegExp(`\\([\\d,]*${phase}[\\d,]*\\)\\s*([^\(]+)`, 'i');
+  const phaseRegex = new RegExp(`\\([\\d,]*${phase}[\\d,]*\\)\\s*([^\\(]+)`, 'i');
   const phaseMatch = roomText.match(phaseRegex);
   if (phaseMatch && phaseMatch[1]) {
-    let clean = phaseMatch[1].replace(/TA1-\s*8T-HN/gi, '').trim();
+    let clean = stripCampusSuffix(phaseMatch[1]);
     if (clean.includes('[')) {
       if (clean.includes(dayTag)) {
         clean = clean.split(dayTag)[1]?.split('[')[0]?.trim() || clean;
@@ -87,11 +94,15 @@ export function resolveSpecificRoom(
         clean = clean.split('[')[0]?.trim() || clean;
       }
     }
-    if (clean) return clean;
+    if (clean && !isPhaseOnlyPlaceholder(clean)) return clean;
   }
 
   // Clean default room
-  return roomText.replace(/TA1-\s*8T-HN/gi, '').trim() || roomText;
+  const cleanedDefault = stripCampusSuffix(roomText);
+  if (!cleanedDefault || isPhaseOnlyPlaceholder(cleanedDefault)) {
+    return 'Chưa xếp phòng';
+  }
+  return cleanedDefault;
 }
 
 /**

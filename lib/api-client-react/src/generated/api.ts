@@ -23,6 +23,7 @@ import type {
   GetTimetableParams,
   GradesResponse,
   HealthStatus,
+  MicrosoftAuthUrlResponse,
   MicrosoftExchangeRequest,
   MicrosoftExchangeResponse,
   QldtLoginRequest,
@@ -212,6 +213,155 @@ export function useGetGrades<TData = Awaited<ReturnType<typeof getGrades>>, TErr
 
 
 
+
+export const getGetMicrosoftAuthUrlUrl = () => {
+
+
+
+
+  return `/api/auth/microsoft-url`
+}
+
+/**
+ * Fetches the KTDBCL login page to obtain a fresh Joomla session cookie and Akeeba SocialLogin CSRF state, then returns the Microsoft OAuth authorize URL with response_mode=fragment.
+ * @summary Get Microsoft OAuth authorize URL bound to a fresh KTDBCL Joomla session
+ */
+export const getMicrosoftAuthUrl = async ( options?: Parameters<typeof customFetch>[1]): Promise<MicrosoftAuthUrlResponse> => {
+
+  return customFetch<MicrosoftAuthUrlResponse>(getGetMicrosoftAuthUrlUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMicrosoftAuthUrlQueryKey = () => {
+    return [
+    `/api/auth/microsoft-url`
+    ] as const;
+    }
+
+
+export const getGetMicrosoftAuthUrlQueryOptions = <TData = Awaited<ReturnType<typeof getMicrosoftAuthUrl>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMicrosoftAuthUrl>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMicrosoftAuthUrlQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMicrosoftAuthUrl>>> = ({ signal }) => getMicrosoftAuthUrl({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMicrosoftAuthUrl>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMicrosoftAuthUrlQueryResult = NonNullable<Awaited<ReturnType<typeof getMicrosoftAuthUrl>>>
+export type GetMicrosoftAuthUrlQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get Microsoft OAuth authorize URL bound to a fresh KTDBCL Joomla session
+ */
+
+export function useGetMicrosoftAuthUrl<TData = Awaited<ReturnType<typeof getMicrosoftAuthUrl>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMicrosoftAuthUrl>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMicrosoftAuthUrlQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLoginKtdbclUrl = () => {
+
+
+
+
+  return `/api/auth/ktdbcl-login`
+}
+
+/**
+ * @summary Login directly to KTDBCL portal with student credentials
+ */
+export const loginKtdbcl = async (qldtLoginRequest: QldtLoginRequest, options?: Parameters<typeof customFetch>[1]): Promise<QldtLoginResponse> => {
+
+  return customFetch<QldtLoginResponse>(getLoginKtdbclUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(qldtLoginRequest)
+  }
+);}
+
+
+
+
+
+export const getLoginKtdbclMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginKtdbcl>>, TError,{data: BodyType<QldtLoginRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginKtdbcl>>, TError,{data: BodyType<QldtLoginRequest>}, TContext> => {
+
+const mutationKey = ['loginKtdbcl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginKtdbcl>>, {data: BodyType<QldtLoginRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginKtdbcl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginKtdbclMutationResult = NonNullable<Awaited<ReturnType<typeof loginKtdbcl>>>
+    export type LoginKtdbclMutationBody = BodyType<QldtLoginRequest>
+    export type LoginKtdbclMutationError = ErrorType<void>
+
+    /**
+ * @summary Login directly to KTDBCL portal with student credentials
+ */
+export const useLoginKtdbcl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginKtdbcl>>, TError,{data: BodyType<QldtLoginRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof loginKtdbcl>>,
+        TError,
+        {data: BodyType<QldtLoginRequest>},
+        TContext
+      > => {
+      return useMutation(getLoginKtdbclMutationOptions(options));
+    }
 
 export const getExchangeMicrosoftCodeUrl = () => {
 

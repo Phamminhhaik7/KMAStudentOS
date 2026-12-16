@@ -1,8 +1,7 @@
-import { Bell, Check, Trash2, Clock, BookOpen, AlertCircle, Sparkles } from 'lucide-react';
+import { Bell, Trash2, Clock, BookOpen, AlertCircle, Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { useNotifications, NotificationItem } from '@/hooks/use-notifications';
+import { useNotifications } from '@/hooks/use-notifications';
 
 export function NotificationCenter() {
   const { notifications, unreadCount, markAsRead, markAllAsRead, clearNotification } =
@@ -14,26 +13,26 @@ export function NotificationCenter() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all"
+          className="relative h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150"
           title="Thông báo"
         >
-          <Bell className="w-4 h-4" />
+          <Bell strokeWidth={1.5} className="w-4 h-4" />
           {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand ring-2 ring-background animate-pulse" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-primary" />
           )}
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[340px] sm:w-[380px] p-0 rounded-2xl border border-border shadow-xl overflow-hidden bg-card"
+        className="w-[340px] sm:w-[380px] p-0 rounded-xl border border-border shadow-md overflow-hidden bg-card"
       >
-        <div className="p-4 border-b border-border/80 flex items-center justify-between bg-muted/30">
+        <div className="p-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h4 className="font-extrabold text-sm text-foreground">Thông báo</h4>
+            <h4 className="font-medium text-sm text-foreground">Thông báo</h4>
             {unreadCount > 0 && (
-              <Badge className="bg-brand text-brand-foreground font-black text-[10px] px-1.5 py-0 rounded-full">
+              <span className="text-xs font-mono text-primary font-medium">
                 {unreadCount} mới
-              </Badge>
+              </span>
             )}
           </div>
           {unreadCount > 0 && (
@@ -41,38 +40,38 @@ export function NotificationCenter() {
               variant="ghost"
               size="sm"
               onClick={markAllAsRead}
-              className="text-[11px] h-7 px-2 text-muted-foreground hover:text-foreground font-bold"
+              className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground font-normal"
             >
               Đánh dấu đã đọc
             </Button>
           )}
         </div>
 
-        <div className="max-h-[340px] overflow-y-auto divide-y divide-border/60">
+        <div className="max-h-[340px] overflow-y-auto divide-y divide-border">
           {notifications.length > 0 ? (
             notifications.map((n) => (
               <div
                 key={n.id}
                 onClick={() => markAsRead(n.id)}
-                className={`p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-muted/40 ${
-                  !n.isRead ? 'bg-accent/30' : ''
+                className={`group p-3.5 flex items-start gap-3 transition-colors duration-150 cursor-pointer hover:bg-muted/40 ${
+                  !n.isRead ? 'bg-muted/30' : ''
                 }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5 text-foreground">
-                  {n.type === 'class' && <Clock className="w-4 h-4 text-brand" />}
-                  {n.type === 'deadline' && <AlertCircle className="w-4 h-4 text-warning" />}
-                  {n.type === 'grade' && <BookOpen className="w-4 h-4 text-success" />}
-                  {n.type === 'system' && <Sparkles className="w-4 h-4 text-primary" />}
+                <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5 text-muted-foreground">
+                  {n.type === 'class' && <Clock strokeWidth={1.5} className="w-4 h-4" />}
+                  {n.type === 'deadline' && <AlertCircle strokeWidth={1.5} className="w-4 h-4" />}
+                  {n.type === 'grade' && <BookOpen strokeWidth={1.5} className="w-4 h-4" />}
+                  {n.type === 'system' && <Info strokeWidth={1.5} className="w-4 h-4" />}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1">
-                    <p className={`text-xs font-bold truncate ${!n.isRead ? 'text-foreground font-black' : 'text-foreground/90'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className={`text-xs truncate ${!n.isRead ? 'text-foreground font-medium' : 'text-foreground/85'}`}>
                       {n.title}
                     </p>
-                    <span className="text-[10px] font-mono text-muted-foreground shrink-0">{n.time}</span>
+                    <span className="text-xs font-mono text-muted-foreground shrink-0">{n.time}</span>
                   </div>
-                  <p className="text-[11.5px] text-muted-foreground mt-0.5 leading-snug line-clamp-2">
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-snug line-clamp-2">
                     {n.message}
                   </p>
                 </div>
@@ -84,15 +83,15 @@ export function NotificationCenter() {
                     e.stopPropagation();
                     clearNotification(n.id);
                   }}
-                  className="h-6 w-6 text-muted-foreground/40 hover:text-destructive shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="h-6 w-6 text-muted-foreground/50 hover:text-destructive shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150"
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2 strokeWidth={1.5} className="w-3.5 h-3.5" />
                 </Button>
               </div>
             ))
           ) : (
             <div className="py-12 text-center text-muted-foreground text-xs">
-              <p className="font-semibold">Không có thông báo mới</p>
+              <p>Không có thông báo mới</p>
             </div>
           )}
         </div>

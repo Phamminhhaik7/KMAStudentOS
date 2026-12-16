@@ -45,22 +45,22 @@ export function MobileBottomNav({ onOpenQuickAdd, courseCount, taskCount }: Mobi
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border/80 px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border px-2 py-1.5">
       <div className="flex items-center justify-around max-w-md mx-auto">
         {/* Home */}
         <Link href="/">
           <button
             type="button"
-            className={`flex flex-col items-center justify-center w-14 py-1 rounded-xl transition-all ${
+            className={`flex flex-col items-center justify-center w-14 py-1 rounded-lg transition-colors duration-150 ${
               isHomeActive
-                ? 'text-foreground font-black'
-                : 'text-muted-foreground hover:text-foreground font-semibold'
+                ? 'text-foreground font-medium'
+                : 'text-muted-foreground hover:text-foreground font-normal'
             }`}
           >
-            <div className={`p-1 rounded-lg ${isHomeActive ? 'bg-muted' : ''}`}>
-              <LayoutDashboard className="w-5 h-5" />
+            <div className={`p-1 rounded-md ${isHomeActive ? 'bg-muted' : ''}`}>
+              <LayoutDashboard strokeWidth={1.5} className="w-5 h-5" />
             </div>
-            <span className="text-[10px] mt-0.5">Tổng quan</span>
+            <span className="text-[11px] mt-0.5">Tổng quan</span>
           </button>
         </Link>
 
@@ -68,21 +68,21 @@ export function MobileBottomNav({ onOpenQuickAdd, courseCount, taskCount }: Mobi
         <Link href="/schedule">
           <button
             type="button"
-            className={`flex flex-col items-center justify-center w-14 py-1 rounded-xl relative transition-all ${
+            className={`flex flex-col items-center justify-center w-14 py-1 rounded-lg relative transition-colors duration-150 ${
               isScheduleActive
-                ? 'text-foreground font-black'
-                : 'text-muted-foreground hover:text-foreground font-semibold'
+                ? 'text-foreground font-medium'
+                : 'text-muted-foreground hover:text-foreground font-normal'
             }`}
           >
-            <div className={`p-1 rounded-lg relative ${isScheduleActive ? 'bg-muted' : ''}`}>
-              <Calendar className="w-5 h-5" />
+            <div className={`p-1 rounded-md relative ${isScheduleActive ? 'bg-muted' : ''}`}>
+              <Calendar strokeWidth={1.5} className="w-5 h-5" />
               {courseCount !== undefined && courseCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-brand text-brand-foreground rounded-full text-[9px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-primary-foreground rounded-full text-[10px] font-mono flex items-center justify-center">
                   {courseCount}
                 </span>
               )}
             </div>
-            <span className="text-[10px] mt-0.5">Lịch học</span>
+            <span className="text-[11px] mt-0.5">Lịch học</span>
           </button>
         </Link>
 
@@ -90,31 +90,31 @@ export function MobileBottomNav({ onOpenQuickAdd, courseCount, taskCount }: Mobi
         <button
           type="button"
           onClick={onOpenQuickAdd}
-          className="flex items-center justify-center w-11 h-11 rounded-full bg-primary text-primary-foreground shadow-md hover:opacity-95 active:scale-90 transition-all cursor-pointer shrink-0 -mt-3 ring-4 ring-background"
+          className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-150 cursor-pointer shrink-0"
           title="Thêm nhanh"
         >
-          <Plus className="w-6 h-6" />
+          <Plus strokeWidth={1.5} className="w-5 h-5" />
         </button>
 
         {/* Tasks */}
         <Link href="/tasks">
           <button
             type="button"
-            className={`flex flex-col items-center justify-center w-14 py-1 rounded-xl relative transition-all ${
+            className={`flex flex-col items-center justify-center w-14 py-1 rounded-lg relative transition-colors duration-150 ${
               isTasksActive
-                ? 'text-foreground font-black'
-                : 'text-muted-foreground hover:text-foreground font-semibold'
+                ? 'text-foreground font-medium'
+                : 'text-muted-foreground hover:text-foreground font-normal'
             }`}
           >
-            <div className={`p-1 rounded-lg relative ${isTasksActive ? 'bg-muted' : ''}`}>
-              <CheckSquare className="w-5 h-5" />
+            <div className={`p-1 rounded-md relative ${isTasksActive ? 'bg-muted' : ''}`}>
+              <CheckSquare strokeWidth={1.5} className="w-5 h-5" />
               {taskCount !== undefined && taskCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-warning text-primary-foreground rounded-full text-[9px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-foreground text-background rounded-full text-[10px] font-mono flex items-center justify-center">
                   {taskCount}
                 </span>
               )}
             </div>
-            <span className="text-[10px] mt-0.5">Công việc</span>
+            <span className="text-[11px] mt-0.5">Công việc</span>
           </button>
         </Link>
 
@@ -123,19 +123,19 @@ export function MobileBottomNav({ onOpenQuickAdd, courseCount, taskCount }: Mobi
           <SheetTrigger asChild>
             <button
               type="button"
-              className="flex flex-col items-center justify-center w-14 py-1 rounded-xl text-muted-foreground hover:text-foreground font-semibold"
+              className="flex flex-col items-center justify-center w-14 py-1 rounded-lg text-muted-foreground hover:text-foreground font-normal"
             >
               <div className="p-1">
-                <Menu className="w-5 h-5" />
+                <Menu strokeWidth={1.5} className="w-5 h-5" />
               </div>
-              <span className="text-[10px] mt-0.5">Khác</span>
+              <span className="text-[11px] mt-0.5">Khác</span>
             </button>
           </SheetTrigger>
-          <SheetContent side="bottom" className="rounded-t-3xl border-border bg-card p-5 max-h-[85vh] overflow-y-auto">
-            <SheetHeader className="text-left pb-3 border-b border-border/70 mb-3">
+          <SheetContent side="bottom" className="rounded-t-2xl border-border bg-card p-5 max-h-[85vh] overflow-y-auto">
+            <SheetHeader className="text-left pb-3 border-b border-border mb-3">
               <div className="flex items-center gap-2.5">
                 <img src="/kma-logo.png" alt="KMA Logo" className="w-7 h-7 object-contain" />
-                <SheetTitle className="text-base font-extrabold text-foreground">
+                <SheetTitle className="text-base font-semibold text-foreground">
                   KMA Student OS
                 </SheetTitle>
               </div>
@@ -150,13 +150,13 @@ export function MobileBottomNav({ onOpenQuickAdd, courseCount, taskCount }: Mobi
                     <button
                       type="button"
                       onClick={() => setSheetOpen(false)}
-                      className={`w-full flex items-center gap-2.5 p-3 rounded-2xl border transition-all text-left ${
+                      className={`w-full flex items-center gap-2.5 p-3 rounded-lg border transition-colors duration-150 text-left ${
                         isActive
-                          ? 'bg-primary text-primary-foreground font-bold shadow-xs border-primary'
-                          : 'bg-muted/40 text-foreground border-border/80 hover:bg-muted font-semibold'
+                          ? 'bg-muted text-foreground font-medium border-primary/40'
+                          : 'bg-muted/40 text-foreground border-border hover:bg-muted font-normal'
                       }`}
                     >
-                      <Icon className="w-4 h-4 shrink-0" />
+                      <Icon strokeWidth={1.5} className="w-4 h-4 shrink-0 text-muted-foreground" />
                       <span className="text-xs">{item.label}</span>
                     </button>
                   </Link>

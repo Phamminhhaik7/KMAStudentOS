@@ -59,6 +59,11 @@ export interface GradesResponse {
   userInfo: PortalUserInfo | null;
 }
 
+export interface MicrosoftAuthUrlResponse {
+  authUrl: string;
+  state: string;
+}
+
 export interface MicrosoftExchangeRequest {
   /** The full URL the browser was redirected to after Microsoft login completed on the school's domain (must contain a `code` query parameter). */
   redirectUrl: string;

@@ -63,7 +63,7 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
     });
 
     toast({
-      title: 'Đã thêm công việc thành công! ✅',
+      title: 'Đã thêm công việc',
       description: taskTitle,
     });
 
@@ -94,7 +94,7 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
     });
 
     toast({
-      title: 'Đã thêm lịch thi thành công! 📝',
+      title: 'Đã thêm lịch thi',
       description: `${examSubject} (${examDate})`,
     });
 
@@ -108,11 +108,11 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px] max-h-[90vh] overflow-y-auto rounded-2xl p-5 border border-border shadow-xl bg-card">
+      <DialogContent className="sm:max-w-[460px] max-h-[90vh] overflow-y-auto rounded-xl p-6 border border-border shadow-md bg-card">
         <DialogHeader>
-          <DialogTitle className="text-lg font-extrabold flex items-center gap-2 text-foreground">
-            <Plus className="w-5 h-5 text-brand" />
-            Thêm Nhanh (Quick Add)
+          <DialogTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
+            <Plus strokeWidth={1.5} className="w-4 h-4 text-muted-foreground" />
+            Thêm nhanh
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             Tạo nhanh bài tập, lịch thi hoặc môn học dự kiến
@@ -120,13 +120,13 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full mt-2">
-          <TabsList className="grid grid-cols-3 w-full bg-muted/70 p-1 rounded-xl">
-            <TabsTrigger value="task" className="text-xs font-bold gap-1.5 rounded-lg">
-              <CheckSquare className="w-3.5 h-3.5" />
+          <TabsList className="grid grid-cols-3 w-full bg-muted p-1 rounded-lg">
+            <TabsTrigger value="task" className="text-xs font-medium gap-1.5 rounded-md">
+              <CheckSquare strokeWidth={1.5} className="w-3.5 h-3.5" />
               Công việc
             </TabsTrigger>
-            <TabsTrigger value="exam" className="text-xs font-bold gap-1.5 rounded-lg">
-              <Calendar className="w-3.5 h-3.5" />
+            <TabsTrigger value="exam" className="text-xs font-medium gap-1.5 rounded-md">
+              <Calendar strokeWidth={1.5} className="w-3.5 h-3.5" />
               Lịch thi
             </TabsTrigger>
             <TabsTrigger
@@ -135,20 +135,20 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                 onOpenChange(false);
                 if (onOpenAddSubject) onOpenAddSubject();
               }}
-              className="text-xs font-bold gap-1.5 rounded-lg"
+              className="text-xs font-medium gap-1.5 rounded-md"
             >
-              <GraduationCap className="w-3.5 h-3.5" />
+              <GraduationCap strokeWidth={1.5} className="w-3.5 h-3.5" />
               Môn học
             </TabsTrigger>
           </TabsList>
 
           {/* TAB 1: TASK FORM */}
           <TabsContent value="task" className="pt-3">
-            <form onSubmit={handleCreateTask} className="space-y-3.5">
+            <form onSubmit={handleCreateTask} className="space-y-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Tên công việc / Bài tập</Label>
+                <Label className="text-xs font-medium text-foreground">Tên công việc</Label>
                 <Input
-                  placeholder="VD: Bài tập lớn Lập trình Web..."
+                  placeholder="Ví dụ: Bài tập lớn Lập trình Web"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
                   className="text-xs h-9 rounded-lg"
@@ -156,9 +156,9 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-foreground">Hạn chót (Deadline)</Label>
+                  <Label className="text-xs font-medium text-foreground">Hạn nộp</Label>
                   <Input
                     type="date"
                     value={taskDueDate}
@@ -169,7 +169,7 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-foreground">Độ ưu tiên</Label>
+                  <Label className="text-xs font-medium text-foreground">Độ ưu tiên</Label>
                   <Select
                     value={taskPriority}
                     onValueChange={(val: any) => setTaskPriority(val)}
@@ -177,27 +177,27 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                     <SelectTrigger className="text-xs h-9 rounded-lg">
                       <SelectValue placeholder="Ưu tiên" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="high" className="text-xs text-destructive font-bold">Cao (High)</SelectItem>
-                      <SelectItem value="medium" className="text-xs text-warning font-bold">Vừa (Medium)</SelectItem>
-                      <SelectItem value="low" className="text-xs text-muted-foreground font-bold">Thấp (Low)</SelectItem>
+                    <SelectContent className="rounded-lg">
+                      <SelectItem value="high" className="text-xs text-destructive font-medium">Cao</SelectItem>
+                      <SelectItem value="medium" className="text-xs text-amber-600 font-medium">Vừa</SelectItem>
+                      <SelectItem value="low" className="text-xs text-muted-foreground font-medium">Thấp</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Môn học liên quan (tùy chọn)</Label>
+                <Label className="text-xs font-medium text-foreground">Môn học (tùy chọn)</Label>
                 <Input
-                  placeholder="VD: Xác suất thống kê..."
+                  placeholder="Ví dụ: Xác suất thống kê"
                   value={taskCourse}
                   onChange={(e) => setTaskCourse(e.target.value)}
                   className="text-xs h-9 rounded-lg"
                 />
               </div>
 
-              <Button type="submit" className="w-full font-bold text-xs h-9 rounded-xl shadow-xs mt-2 bg-primary text-primary-foreground">
-                <Plus className="w-4 h-4 mr-1.5" />
+              <Button type="submit" className="w-full font-medium text-xs h-9 rounded-lg mt-2 bg-primary text-primary-foreground">
+                <Plus strokeWidth={1.5} className="w-4 h-4 mr-1.5" />
                 Tạo công việc
               </Button>
             </form>
@@ -205,11 +205,11 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
 
           {/* TAB 2: EXAM FORM */}
           <TabsContent value="exam" className="pt-3">
-            <form onSubmit={handleCreateExam} className="space-y-3.5">
+            <form onSubmit={handleCreateExam} className="space-y-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-bold text-foreground">Tên môn thi</Label>
+                <Label className="text-xs font-medium text-foreground">Tên môn thi</Label>
                 <Input
-                  placeholder="VD: Vật lý đại cương 2..."
+                  placeholder="Ví dụ: Vật lý đại cương 2"
                   value={examSubject}
                   onChange={(e) => setExamSubject(e.target.value)}
                   className="text-xs h-9 rounded-lg"
@@ -217,9 +217,9 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-foreground">Ngày thi</Label>
+                  <Label className="text-xs font-medium text-foreground">Ngày thi</Label>
                   <Input
                     type="date"
                     value={examDate}
@@ -229,7 +229,7 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-foreground">Giờ thi</Label>
+                  <Label className="text-xs font-medium text-foreground">Giờ thi</Label>
                   <Input
                     placeholder="09:00 - 10:30"
                     value={examTime}
@@ -239,18 +239,18 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-foreground">Phòng thi</Label>
+                  <Label className="text-xs font-medium text-foreground">Phòng thi</Label>
                   <Input
-                    placeholder="VD: 402-TA1"
+                    placeholder="402-TA1"
                     value={examRoom}
                     onChange={(e) => setExamRoom(e.target.value)}
                     className="text-xs h-9 rounded-lg font-mono"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-bold text-foreground">Hình thức thi</Label>
+                  <Label className="text-xs font-medium text-foreground">Hình thức thi</Label>
                   <Select
                     value={examType}
                     onValueChange={(val: any) => setExamType(val)}
@@ -258,16 +258,16 @@ export function QuickAddDialog({ open, onOpenChange, onOpenAddSubject }: QuickAd
                     <SelectTrigger className="text-xs h-9 rounded-lg">
                       <SelectValue placeholder="Loại" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="Cuối kỳ" className="text-xs font-bold">Cuối kỳ</SelectItem>
-                      <SelectItem value="Giữa kỳ" className="text-xs font-bold">Giữa kỳ</SelectItem>
+                    <SelectContent className="rounded-lg">
+                      <SelectItem value="Cuối kỳ" className="text-xs font-medium">Cuối kỳ</SelectItem>
+                      <SelectItem value="Giữa kỳ" className="text-xs font-medium">Giữa kỳ</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
-              <Button type="submit" className="w-full font-bold text-xs h-9 rounded-xl shadow-xs mt-2 bg-primary text-primary-foreground">
-                <Plus className="w-4 h-4 mr-1.5" />
+              <Button type="submit" className="w-full font-medium text-xs h-9 rounded-lg mt-2 bg-primary text-primary-foreground">
+                <Plus strokeWidth={1.5} className="w-4 h-4 mr-1.5" />
                 Lưu lịch thi
               </Button>
             </form>
