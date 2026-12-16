@@ -137,7 +137,7 @@ export function generateAllCalendarEvents(courses: TimetableCourse[]): CalendarE
           const room = resolveSpecificRoom(course.room, schedule.room, schedule.phase, vnDay);
 
           events.push({
-            id: `${course.courseCode || course.stt}-${schIdx}-${dateString}-${slotId}`,
+            id: `${course.className || course.courseCode || course.stt}-${schIdx}-${dateString}-${slotId}`,
             course,
             schedule,
             date: new Date(curr),

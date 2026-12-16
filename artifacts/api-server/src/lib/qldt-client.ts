@@ -1,16 +1,19 @@
 import { createHash } from "node:crypto";
+import http from "node:http";
+import https from "node:https";
 import * as cheerio from "cheerio";
+import { logger } from "./logger";
 import { parseTimetableHtml, type ParsedTimetable } from "./parse-timetable-html";
 import { SAMPLE_TIMETABLE_DATA } from "./sample-timetable";
 
-const QLDT_ORIGIN = "https://qldt.actvn.edu.vn";
+const QLDT_ORIGIN = (process.env.QLDT_ORIGIN || "https://qldt.actvn.edu.vn").replace(/\/+$/, "");
 const QLDT_LOGIN_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/Login.aspx`;
 const QLDT_HOME_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/Home.aspx`;
 const QLDT_TIMETABLE_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/Reports/Form/StudentTimeTable.aspx`;
 const QLDT_CURRICULUM_URL = `${QLDT_ORIGIN}/CMCSoft.IU.Web.Info/CourseByFieldTree.aspx`;
 const DEFAULT_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
-const FETCH_TIMEOUT_MS = 10000;
+const FETCH_TIMEOUT_MS = 15000;
 
 export function mergeCookies(existingCookie: string, setCookieHeaders: string[]): string {
   const cookieMap = new Map<string, string>();
@@ -37,26 +40,132 @@ export function mergeCookies(existingCookie: string, setCookieHeaders: string[])
     .join("; ");
 }
 
-async function fetchWithTimeout(
+interface SimpleResponse {
+  status: number;
+  ok: boolean;
+  headers: {
+    get(name: string): string | null;
+    getSetCookie(): string[];
+  };
+  text(): Promise<string>;
+}
+
+function formatFetchError(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const cause = (err as Error & { cause?: { code?: string; message?: string } }).cause;
+  return cause?.code || cause?.message || err.name || err.message;
+}
+
+/**
+ * Fallback HTTP(S) client forcing IPv4, HTTP/1.1 ALPN, and Connection: close for IIS 10.0 compatibility
+ * when undici's fetch fails on cloud runtimes.
+ */
+function fetchViaNodeHttp(url: string, options: RequestInit): Promise<SimpleResponse> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const isHttps = parsed.protocol === "https:";
+    const mod = isHttps ? https : http;
+    const rawHeaders: Record<string, string> = {
+      ...(options.headers as Record<string, string> | undefined),
+      Connection: "close",
+      "Accept-Encoding": "identity",
+    };
+    const bodyStr = typeof options.body === "string" ? options.body : "";
+    if (bodyStr && !rawHeaders["Content-Length"]) {
+      rawHeaders["Content-Length"] = String(Buffer.byteLength(bodyStr));
+    }
+
+    const req = mod.request(
+      {
+        hostname: parsed.hostname,
+        port: parsed.port || (isHttps ? 443 : 80),
+        path: `${parsed.pathname}${parsed.search}`,
+        method: options.method || "GET",
+        headers: rawHeaders,
+        family: 4,
+        timeout: FETCH_TIMEOUT_MS,
+        ...(isHttps ? { ALPNProtocols: ["http/1.1"] } : {}),
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => {
+          const textBody = Buffer.concat(chunks).toString("utf8");
+          const status = res.statusCode ?? 0;
+          const setCookies = Array.isArray(res.headers["set-cookie"])
+            ? res.headers["set-cookie"]
+            : res.headers["set-cookie"]
+              ? [res.headers["set-cookie"]]
+              : [];
+          resolve({
+            status,
+            ok: status >= 200 && status < 300,
+            headers: {
+              get(name: string) {
+                const val = res.headers[name.toLowerCase()];
+                return Array.isArray(val) ? val.join(", ") : val ?? null;
+              },
+              getSetCookie: () => setCookies,
+            },
+            text: async () => textBody,
+          });
+        });
+      },
+    );
+
+    req.on("timeout", () => {
+      req.destroy(new Error("ETIMEDOUT"));
+    });
+    req.on("error", reject);
+    if (bodyStr) req.write(bodyStr);
+    req.end();
+  });
+}
+
+async function fetchWithDiagnostics(
   url: string,
   options: RequestInit,
-): Promise<Response | null> {
+): Promise<{ res: SimpleResponse | null; errorDetail?: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } catch {
-    return null;
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    return {
+      res,
+      ...(res.ok ? {} : { errorDetail: `HTTP ${res.status}` }),
+    };
+  } catch (fetchErr) {
+    const primaryErr = formatFetchError(fetchErr);
+    try {
+      const nodeRes = await fetchViaNodeHttp(url, options);
+      return {
+        res: nodeRes,
+        ...(nodeRes.ok ? {} : { errorDetail: `HTTP ${nodeRes.status}` }),
+      };
+    } catch (nodeErr) {
+      const fallbackErr = formatFetchError(nodeErr);
+      const detail = `${primaryErr} / ${fallbackErr}`;
+      logger.warn({ url, primaryErr, fallbackErr }, "QLĐT fetch failed");
+      return { res: null, errorDetail: detail };
+    }
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+): Promise<SimpleResponse | null> {
+  const { res } = await fetchWithDiagnostics(url, options);
+  return res;
 }
 
 async function fetchGetFollowCookies(
   startUrl: string,
   initialCookie: string,
   extraHeaders: Record<string, string> = {},
-): Promise<{ res: Response | null; cookie: string; finalUrl: string }> {
+): Promise<{ res: SimpleResponse | null; cookie: string; finalUrl: string; errorDetail?: string }> {
   let currentUrl = startUrl;
   let cookie = initialCookie;
 
@@ -69,14 +178,14 @@ async function fetchGetFollowCookies(
     };
     if (cookie) headers.Cookie = cookie;
 
-    const res = await fetchWithTimeout(currentUrl, {
+    const { res, errorDetail } = await fetchWithDiagnostics(currentUrl, {
       method: "GET",
       headers,
       redirect: "manual",
     });
 
     if (!res) {
-      return { res: null, cookie, finalUrl: currentUrl };
+      return { res: null, cookie, finalUrl: currentUrl, errorDetail };
     }
 
     cookie = mergeCookies(cookie, res.headers.getSetCookie());
@@ -90,10 +199,10 @@ async function fetchGetFollowCookies(
       continue;
     }
 
-    return { res, cookie, finalUrl: currentUrl };
+    return { res, cookie, finalUrl: currentUrl, errorDetail };
   }
 
-  return { res: null, cookie, finalUrl: currentUrl };
+  return { res: null, cookie, finalUrl: currentUrl, errorDetail: "TOO_MANY_REDIRECTS" };
 }
 
 export interface QldtLoginResult {
@@ -111,12 +220,16 @@ export async function loginQldt(username: string, password: string): Promise<Qld
     res: getRes,
     cookie: sessionCookie,
     finalUrl: loginPageUrl,
+    errorDetail: getErrorDetail,
   } = await fetchGetFollowCookies(QLDT_LOGIN_URL, "");
 
   if (!getRes || !getRes.ok) {
+    logger.warn({ status: getRes?.status, getErrorDetail }, "QLĐT login page unreachable");
     return {
       success: false,
-      errorMessage: "Không thể kết nối đến cổng đào tạo QLĐT ACTVN. Vui lòng thử lại sau.",
+      errorMessage: getErrorDetail
+        ? `Không thể kết nối đến cổng đào tạo QLĐT ACTVN (${getErrorDetail}). Cổng QLĐT có thể đang chặn IP máy chủ cloud (Replit).`
+        : "Không thể kết nối đến cổng đào tạo QLĐT ACTVN. Vui lòng thử lại sau.",
     };
   }
 
@@ -173,7 +286,7 @@ export async function loginQldt(username: string, password: string): Promise<Qld
     ? new URL(formAction, loginPageUrl).toString()
     : loginPageUrl;
 
-  const postRes = await fetchWithTimeout(postTargetUrl, {
+  const { res: postRes, errorDetail: postErrorDetail } = await fetchWithDiagnostics(postTargetUrl, {
     method: "POST",
     headers: {
       "User-Agent": DEFAULT_USER_AGENT,
@@ -191,7 +304,9 @@ export async function loginQldt(username: string, password: string): Promise<Qld
   if (!postRes) {
     return {
       success: false,
-      errorMessage: "Không thể kết nối đến cổng QLĐT để đăng nhập.",
+      errorMessage: postErrorDetail
+        ? `Không thể kết nối đến cổng QLĐT để đăng nhập (${postErrorDetail}).`
+        : "Không thể kết nối đến cổng QLĐT để đăng nhập.",
     };
   }
 

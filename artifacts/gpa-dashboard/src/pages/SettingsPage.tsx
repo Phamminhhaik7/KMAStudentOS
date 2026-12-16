@@ -92,6 +92,8 @@ export function SettingsPage() {
       localStorage.removeItem('actvn_qldt_cookie');
       localStorage.removeItem('actvn_qldt_credentials');
       localStorage.removeItem('actvn_cached_timetable');
+      localStorage.removeItem('actvn_cached_timetables_by_semester');
+      localStorage.removeItem('actvn_selected_semester');
       localStorage.removeItem('kma_curriculum_latest');
       localStorage.removeItem('kma_academic_tasks_v2');
       localStorage.removeItem('kma_academic_exams_v2');

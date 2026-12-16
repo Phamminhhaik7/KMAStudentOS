@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useTimetable } from '@/hooks/use-timetable';
-import { useGpaData } from '@/hooks/use-gpa-data';
 import { NavigationHeader } from '@/components/navigation-header';
 import { QldtLoginDialog } from '@/components/qldt-login-dialog';
 import { Button } from '@/components/ui/button';
@@ -87,8 +86,6 @@ export function SchedulePage() {
     syncTimetable,
   } = useTimetable();
 
-  const { importSubjectsFromTimetable } = useGpaData();
-
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSyncSchedule = async () => {
@@ -169,7 +166,7 @@ export function SchedulePage() {
     return map;
   }, [allEvents]);
 
-  // Initialize view date to earliest active month if today has no events
+  // Initialize view date to today's month (if active) or earliest active month if viewing month has no events
   useEffect(() => {
     if (allEvents.length > 0) {
       const hasEventsInCurrentMonth = allEvents.some(
@@ -178,9 +175,15 @@ export function SchedulePage() {
           e.date.getMonth() === currentViewDate.getMonth()
       );
       if (!hasEventsInCurrentMonth) {
-        const firstDate = new Date(allEvents[0].date);
-        setCurrentViewDate(firstDate);
-        setSelectedDate(firstDate);
+        const now = new Date();
+        const hasEventsTodayMonth = allEvents.some(
+          (e) =>
+            e.date.getFullYear() === now.getFullYear() &&
+            e.date.getMonth() === now.getMonth()
+        );
+        const targetDate = hasEventsTodayMonth ? now : new Date(allEvents[0].date);
+        setCurrentViewDate(targetDate);
+        setSelectedDate(targetDate);
       }
     }
   }, [allEvents]);
@@ -286,20 +289,6 @@ export function SchedulePage() {
     return `${dayName}, ngày ${day}/${month}/${year}`;
   }, [selectedDate]);
 
-  // Auto-sync timetable courses into GPA calculation seamlessly without requiring button click
-  useEffect(() => {
-    if (timetable?.courses && timetable.courses.length > 0) {
-      const year = timetable.semesterYear || '2026_2027';
-      const term = timetable.semesterTerm || '1';
-      const coursesToImport = timetable.courses.map((c) => ({
-        subjectName: c.subjectName,
-        courseCode: c.courseCode,
-        credits: c.credits,
-      }));
-      importSubjectsFromTimetable(coursesToImport, year, term);
-    }
-  }, [timetable?.courses, timetable?.semesterYear, timetable?.semesterTerm, importSubjectsFromTimetable]);
-
   const hasCourses = timetable?.courses && timetable.courses.length > 0;
 
   return (
@@ -322,15 +311,11 @@ export function SchedulePage() {
               id="schedule-semester-select"
               name="semester"
               aria-label="Chọn học kỳ"
-              value={
-                selectedSemester ||
-                timetable.semesters.find((s) => s.selected)?.id ||
-                timetable.semesters[0]?.id ||
-                ''
-              }
+              value={selectedSemester || 'all'}
               onChange={(e) => setSelectedSemester(e.target.value)}
               className="h-9 px-3 text-xs font-medium rounded-lg border border-border bg-card text-foreground cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
+              <option value="all">Lịch hiện tại &amp; sắp tới (Tất cả)</option>
               {timetable.semesters.map((sem) => (
                 <option key={sem.id} value={sem.id}>
                   Học kỳ {sem.name.replace(/_/g, ' · ')}
